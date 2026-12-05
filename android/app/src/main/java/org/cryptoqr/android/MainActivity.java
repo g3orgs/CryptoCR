@@ -790,7 +790,7 @@ public final class MainActivity extends Activity {
             scanState.setText(cqr.collected() + " von " + cqr.total() + " Codes gelesen");
             if (archive != null) {
                 readyArchive = archive;
-                scanState.setText("CQR1-Archiv vollständig und geprüft");
+                scanState.setText("CQR1-Blöcke vollständig; Kennwort zur Echtheitsprüfung nötig");
                 unlockQr.setVisibility(View.VISIBLE);
                 unlockReadyQr();
             }
