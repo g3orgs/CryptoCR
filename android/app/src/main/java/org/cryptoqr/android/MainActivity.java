@@ -9,6 +9,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -38,6 +41,13 @@ import java.util.concurrent.Executors;
 
 /** Local page preview and an unencrypted print/scan round trip. */
 public final class MainActivity extends Activity {
+    private static final int BACKGROUND = Color.rgb(248, 247, 253);
+    private static final int INK = Color.rgb(33, 30, 41);
+    private static final int MUTED = Color.rgb(104, 100, 115);
+    private static final int PRIMARY = Color.rgb(90, 74, 168);
+    private static final int LAVENDER = Color.rgb(234, 228, 250);
+    private static final int MINT = Color.rgb(226, 242, 236);
+    private static final int WHITE = Color.WHITE;
     private static final int PICK_FILE = 1;
     private static final int CREATE_DEMO_PDF = 2;
     private static final int PICK_QR_FILES = 3;
@@ -61,6 +71,7 @@ public final class MainActivity extends Activity {
     private Button exportDemo;
     private Uri selectedUri;
     private File pendingPhoto;
+    private int screen;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,123 +82,195 @@ public final class MainActivity extends Activity {
             if (photoPath != null) pendingPhoto = new File(photoPath);
         }
 
+        getWindow().setStatusBarColor(BACKGROUND);
+        getWindow().setNavigationBarColor(BACKGROUND);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        showHome();
+    }
+
+    private LinearLayout newPage(String title, String eyebrow, String heading, String description) {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(24), dp(28), dp(24), dp(24));
+        content.setPadding(dp(24), dp(20), dp(24), dp(32));
+        content.setBackgroundColor(BACKGROUND);
+        if (screen != 0) {
+            TextView back = label("‹  " + title, 23, true, INK);
+            back.setMinHeight(dp(56));
+            back.setGravity(Gravity.CENTER_VERTICAL);
+            back.setOnClickListener(v -> showHome());
+            content.addView(back);
+        } else {
+            TextView brand = label(title, 25, true, INK);
+            addWithTopMargin(content, brand, 12);
+        }
+        TextView kicker = label(eyebrow, 13, true, PRIMARY);
+        addWithTopMargin(content, kicker, screen == 0 ? 56 : 52);
+        TextView headline = label(heading, 36, true, INK);
+        addWithTopMargin(content, headline, 16);
+        TextView desc = label(description, 16, false, MUTED);
+        addWithTopMargin(content, desc, 14);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(content);
+        setContentView(scroll);
+        return content;
+    }
 
-        TextView title = new TextView(this);
-        title.setText("CryptoQR");
-        title.setTextSize(28);
-        content.addView(title);
+    private void showHome() {
+        screen = 0;
+        LinearLayout content = newPage("CryptoQR", "DEIN ARCHIV AUF PAPIER",
+                "Was möchtest du tun?",
+                "Erstelle ein QR-Archiv oder stelle Daten aus einem Ausdruck wieder her.");
+        TextView notice = label("Testversion: PDF und QR-Daten sind noch unverschlüsselt.",
+                14, true, PRIMARY);
+        addWithTopMargin(content, notice, 28);
+        addActionCard(content, "Verschlüsseln", "Datei und Druckseiten vorbereiten",
+                LAVENDER, this::showEncrypt);
+        addActionCard(content, "Entschlüsseln", "QR-Codes scannen oder Datei laden",
+                MINT, this::showDecrypt);
+        TextView local = label("Alles bleibt lokal auf diesem Gerät", 14, false, MUTED);
+        addWithTopMargin(content, local, 40);
+    }
 
-        TextView intro = new TextView(this);
-        intro.setText("Datei lokal laden und die benötigten Druckseiten berechnen.");
-        intro.setTextSize(16);
-        addWithTopMargin(content, intro, 12);
+    private void showEncrypt() {
+        screen = 1;
+        LinearLayout content = newPage("Verschlüsseln", "DATEI UND DRUCKVORSCHAU",
+                "Datei auswählen", "Danach siehst du sofort, wie viele Druckseiten benötigt werden.");
+        TextView warning = label("Demotest ohne Verschlüsselung – keine echten Kennwörter verwenden.",
+                14, true, PRIMARY);
+        addWithTopMargin(content, warning, 26);
+        TextView fileLabel = label("Quelldatei", 16, true, INK);
+        addWithTopMargin(content, fileLabel, 28);
+        state = label(selectedUri == null ? "Noch keine Datei gewählt" : "Datei gewählt",
+                16, false, MUTED);
+        addWithTopMargin(content, state, 10);
+        addStyledButton(content, "Datei auswählen", false, 16, this::pickFile);
 
-        Button choose = new Button(this);
-        choose.setText("Textdatei auswählen");
-        choose.setOnClickListener(v -> pickFile());
-        addWithTopMargin(content, choose, 22);
+        LinearLayout preview = card(LAVENDER);
+        TextView previewLabel = label("DRUCKVORSCHAU", 13, true, PRIMARY);
+        preview.addView(previewLabel);
+        pages = label("– Seiten", 36, true, INK);
+        addWithTopMargin(preview, pages, 10);
+        demoPages = label("Demotest: noch keine Datei gewählt", 14, false, MUTED);
+        addWithTopMargin(preview, demoPages, 8);
+        addWithTopMargin(content, preview, 28);
 
-        state = new TextView(this);
-        state.setText("Noch keine Datei gewählt");
-        addWithTopMargin(content, state, 8);
-
-        TextView densityLabel = new TextView(this);
-        densityLabel.setText("QR-Codes pro A4-Seite");
+        TextView densityLabel = label("QR-Codes pro A4-Seite", 16, true, INK);
         addWithTopMargin(content, densityLabel, 24);
-
         density = new Spinner(this);
         density.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"6", "8", "10", "12"}));
         density.setSelection(1);
         content.addView(density);
-
-        TextView reserveLabel = new TextView(this);
-        reserveLabel.setText("Ausfallschutz");
+        TextView reserveLabel = label("Ausfallschutz (für spätere verschlüsselte Archive)",
+                16, true, INK);
         addWithTopMargin(content, reserveLabel, 18);
-
         reserve = new Spinner(this);
-        reserve.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, RESERVE_LABELS));
+        reserve.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, RESERVE_LABELS));
         reserve.setSelection(1);
         content.addView(reserve);
+        density.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
+        reserve.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
+        exportDemo = addStyledButton(content, "Unverschlüsseltes Test-PDF erstellen", true,
+                26, this::createDemoPdf);
+        exportDemo.setEnabled(selectedUri != null);
+        updatePages();
+    }
 
-        pages = new TextView(this);
-        pages.setText("– Seiten");
-        pages.setTextSize(34);
-        pages.setGravity(Gravity.CENTER_HORIZONTAL);
-        addWithTopMargin(content, pages, 32);
+    private void showDecrypt() {
+        screen = 2;
+        LinearLayout content = newPage("Entschlüsseln", "DRUCKTEST · OHNE VERSCHLÜSSELUNG",
+                "QR-Codes einlesen", "Scanne den Ausdruck oder lade ein PDF beziehungsweise Bilder."
+                        + " Die Reihenfolge ist egal.");
+        addStyledButton(content, "Kamera öffnen", true, 36, this::startCameraScan);
+        addStyledButton(content, "PDF oder Bilder wählen", false, 12, this::pickQrFiles);
+        addStyledButton(content, "Systemkamera nutzen", false, 12, this::takeQrPhoto);
 
-        TextView demoTitle = new TextView(this);
-        demoTitle.setText("Druck- und Scantest (ohne Verschlüsselung)");
-        demoTitle.setTextSize(20);
-        addWithTopMargin(content, demoTitle, 32);
-
-        exportDemo = new Button(this);
-        exportDemo.setText("Demo-PDF aus gewählter Datei erstellen");
-        exportDemo.setEnabled(false);
-        exportDemo.setOnClickListener(v -> createDemoPdf());
-        addWithTopMargin(content, exportDemo, 12);
-
-        demoPages = new TextView(this);
-        demoPages.setText("Demotest: noch keine Datei gewählt");
-        addWithTopMargin(content, demoPages, 6);
-
-        Button scan = new Button(this);
-        scan.setText("Live-QR-Scanner öffnen (Test)");
-        scan.setOnClickListener(v -> startCameraScan());
-        addWithTopMargin(content, scan, 12);
-
-        Button takePhoto = new Button(this);
-        takePhoto.setText("QR-Code mit Systemkamera fotografieren");
-        takePhoto.setOnClickListener(v -> takeQrPhoto());
-        content.addView(takePhoto);
-
-        Button importQr = new Button(this);
-        importQr.setText("QR-Bild, PDF oder Textdatei importieren");
-        importQr.setOnClickListener(v -> pickQrFiles());
-        content.addView(importQr);
-
+        LinearLayout progress = card(MINT);
+        progress.addView(label("EINGELESENE CODES", 13, true, PRIMARY));
+        scanState = label(demo.collected() == 0 ? "Noch keine Codes gelesen"
+                : demo.collected() + " von " + demo.total() + " Blöcken gelesen",
+                25, true, INK);
+        addWithTopMargin(progress, scanState, 10);
+        addWithTopMargin(content, progress, 30);
+        restoredText = label("", 16, false, INK);
+        restoredText.setTextIsSelectable(true);
+        addWithTopMargin(content, restoredText, 24);
+        addStyledButton(content, "Scanliste leeren", false, 20, () -> {
+            demo.clear();
+            scanState.setText("Noch keine Codes gelesen");
+            restoredText.setText("");
+        });
         if (!CrashRecorder.last(this).isEmpty()) {
-            Button diagnostic = new Button(this);
-            diagnostic.setText("Letzten App-Absturz anzeigen");
-            diagnostic.setOnClickListener(v -> {
-                TextView report = new TextView(this);
-                report.setPadding(dp(16), dp(12), dp(16), dp(12));
-                report.setText(CrashRecorder.last(this));
+            addStyledButton(content, "Letzten App-Absturz anzeigen", false, 12, () -> {
+                TextView report = label(CrashRecorder.last(this), 13, false, INK);
                 report.setTextIsSelectable(true);
+                report.setPadding(dp(16), dp(12), dp(16), dp(12));
                 ScrollView reportScroll = new ScrollView(this);
                 reportScroll.addView(report);
                 new AlertDialog.Builder(this).setTitle("Absturzdiagnose")
                         .setView(reportScroll).setPositiveButton("Schließen", null).show();
             });
-            content.addView(diagnostic);
         }
+    }
 
-        Button clear = new Button(this);
-        clear.setText("Scanliste leeren");
-        clear.setOnClickListener(v -> {
-            demo.clear();
-            scanState.setText("Noch kein Democode gescannt");
-            restoredText.setText("");
-        });
-        content.addView(clear);
+    private TextView label(String value, int sp, boolean bold, int color) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(sp);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
 
-        scanState = new TextView(this);
-        scanState.setText("Noch kein Democode gescannt");
-        addWithTopMargin(content, scanState, 12);
+    private LinearLayout card(int color) {
+        LinearLayout view = new LinearLayout(this);
+        view.setOrientation(LinearLayout.VERTICAL);
+        view.setPadding(dp(20), dp(22), dp(20), dp(22));
+        view.setBackground(rounded(color, 28));
+        return view;
+    }
 
-        restoredText = new TextView(this);
-        restoredText.setTextIsSelectable(true);
-        addWithTopMargin(content, restoredText, 12);
+    private GradientDrawable rounded(int color, int radiusDp) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radiusDp));
+        return shape;
+    }
 
-        density.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
-        reserve.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
+    private void addActionCard(LinearLayout content, String title, String description,
+                               int color, Runnable action) {
+        LinearLayout view = card(color);
+        TextView arrow = label("↗", 28, false, MUTED);
+        arrow.setGravity(Gravity.END);
+        view.addView(arrow);
+        addWithTopMargin(view, label(title, 26, true, INK), 24);
+        addWithTopMargin(view, label(description, 16, false, MUTED), 6);
+        view.setMinimumHeight(dp(148));
+        view.setOnClickListener(v -> action.run());
+        addWithTopMargin(content, view, 24);
+    }
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(content);
-        setContentView(scroll);
+    private Button addStyledButton(LinearLayout content, String title, boolean primary,
+                                   int topDp, Runnable action) {
+        Button button = new Button(this);
+        button.setText(title);
+        button.setTextSize(15);
+        button.setAllCaps(false);
+        button.setTextColor(primary ? WHITE : INK);
+        button.setBackground(rounded(primary ? PRIMARY : WHITE, 18));
+        button.setMinHeight(dp(56));
+        button.setOnClickListener(v -> action.run());
+        addWithTopMargin(content, button, topDp);
+        return button;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (screen != 0) showHome();
+        else super.onBackPressed();
     }
 
     @Override

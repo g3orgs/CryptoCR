@@ -1,6 +1,6 @@
 # CryptoQR: Android-Designentwurf
 
-Status: Mockup zur Abstimmung, noch nicht in der APK umgesetzt.
+Status: Mockup freigegeben. Startansicht und getrennte Demo-Abläufe sind in Android 0.2.3 umgesetzt. Dunkelmodus, dynamische Farben und der echte CQR1-Produktivablauf folgen später.
 
 ## Grundlage
 
@@ -42,6 +42,6 @@ Farben sind eine Ersatzpalette für Geräte ohne dynamische Farbgebung. Die endg
 - Keine pauschale Zusage wie „absolut sicher“. Kryptografische Details und Formatversion stehen im exportierten Archiv und in der Dokumentation.
 - Fortschritt, Fehler und erfolgreiche Wiederherstellung werden nicht allein durch Farbe vermittelt.
 
-## Nächster Umsetzungsschritt
+## Umsetzungsstand
 
-Nach Freigabe des Entwurfs die bisherige Einseiten-Oberfläche in Startansicht und zwei getrennte Abläufe aufteilen. Die bestehende Demo-Funktion bleibt bis zur vollständigen CQR1-Implementierung sichtbar als **unverschlüsselter Test** gekennzeichnet.
+Die bisherige Einseiten-Oberfläche ist in Startansicht und zwei getrennte Abläufe aufgeteilt. Die bestehende Demo-Funktion bleibt bis zur vollständigen CQR1-Implementierung sichtbar als **unverschlüsselter Test** gekennzeichnet.
