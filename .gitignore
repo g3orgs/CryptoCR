@@ -5,3 +5,7 @@ private/
 secrets/
 output/
 tmp/
+.local-tools/
+.gradle/
+**/build/
+local.properties
