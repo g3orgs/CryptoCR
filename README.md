@@ -5,11 +5,12 @@ Offline-Projekt für ein offenes, verschlüsseltes Papierarchiv mit QR-Codes. Di
 ## Spezifikationsstand
 
 - [Gesamtentwurf](FORMAT-ENTWURF.md): Ablauf, Druck und Wiederherstellung.
-- [CQR1-Kryptokern](KRYPTOFORMAT-v1.md): bytegenaues Archivformat.
-- [QR-Transport](QR-FORMAT-v1.md): Blockformat, Reserve und Seitenzahl.
-- [Eingefrorene Testvektoren](vectors/cqr1-v1.json): ausschließlich erfundene Daten mit festen Salt- und Nonce-Werten.
+- [CQR2-Kryptokern](KRYPTOFORMAT-v2.md): bytegenaues Archivformat mit verschlüsseltem Originaldateinamen.
+- [CQR2-QR-Transport](QR-FORMAT-v2.md): Blockformat, Reserve und zufällige Füllbytes im letzten Block.
+- [CQR1-Kryptokern](KRYPTOFORMAT-v1.md) und [CQR1-QR-Transport](QR-FORMAT-v1.md): weiterhin lesbare Vorgängerversion ohne Dateinamen.
+- [CQR1-Testvektoren](vectors/cqr1-v1.json) und [CQR2-Testvektoren](vectors/cqr2-v1.json): ausschließlich erfundene Daten mit festen Salt- und Nonce-Werten.
 
-Die Vektoren lassen sich mit `python3 tests/cqr1_vectors.py check` prüfen. Dafür ist Python 3 mit `cryptography` und Argon2id-Unterstützung nötig. `generate` überschreibt die eingefrorenen Vektoren und ist nur bei einer bewussten Formatänderung vorgesehen.
+Die Vektoren lassen sich mit `python3 tests/cqr1_vectors.py check` und `python3 tests/cqr2_vectors.py check` prüfen. Dafür ist Python 3 mit `cryptography` und Argon2id-Unterstützung nötig. `generate` überschreibt eingefrorene Vektoren und ist nur bei einer bewussten Formatänderung vorgesehen.
 
 Die Reservegleichungen des QR-Entwurfs lassen sich mit `python3 tests/qr_parity_check.py` für alle Verlustmuster mit bis zu zwei fehlenden Codes je Gruppe prüfen. Die Druckdichteproben mit 8, 10 und 12 Codes wurden auf Papier gescannt; der verschlüsselte Druck- und Scanweg muss noch auf dem Nutzergerät geprüft werden.
 
@@ -23,7 +24,7 @@ Android wurde bereits als erste App-Plattform begonnen; der Linux-Referenzdecode
 
 ## Android-Prototyp
 
-Der [Android-Quellcode](android/README.md) enthält jetzt CQR1-Verschlüsselung und -Entschlüsselung für `.cqr`-Dateien und QR-PDFs. Die App nutzt Argon2id und AES-256-GCM, gibt CQR1-QR-Blöcke mit wählbarer Reserve aus und kann sie aus Kamera, Bildern, PDFs oder kopiertem Text wieder zusammensetzen. CQD1 bleibt als ausdrücklich unverschlüsselter Demotest erhalten. Die Debug-APK wird unter `output/apk/` abgelegt und ist bewusst nicht Teil des Git-Repositories.
+Der [Android-Quellcode](android/README.md) exportiert jetzt CQR2-Archive mit verschlüsseltem Originaldateinamen und zufälliger Füllung des letzten QR-Blocks. Die App nutzt Argon2id und AES-256-GCM; CQR1-Archive bleiben lesbar. CQD1 bleibt als ausdrücklich unverschlüsselter Demotest erhalten. Die Debug-APK wird unter `output/apk/` abgelegt und ist bewusst nicht Teil des Git-Repositories.
 
 **Keine echten Zugangsdaten, Kennwörter oder unverschlüsselten Exporte in dieses Repository aufnehmen.** Die neue Implementierung ist nicht unabhängig sicherheitsgeprüft und darf noch nicht als einziges Notfall-Backup verwendet werden.
 

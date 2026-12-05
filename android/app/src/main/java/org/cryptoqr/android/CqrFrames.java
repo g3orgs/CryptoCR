@@ -2,20 +2,26 @@ package org.cryptoqr.android;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.zip.CRC32;
 
-/** CQR1 transport frames, with up to two GF(256) parity shards per six data shards. */
+/** CQR1/CQR2 transport frames, with up to two parity shards per six data shards. */
 final class CqrFrames {
     static final int SHARD_BYTES = 432;
     static final String ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     static List<String> fromArchive(byte[] archive, int reserve) throws Exception {
         if (archive.length < 72 || archive.length > CqrArchive.MAX_INPUT + 4096
                 || reserve < 0 || reserve > 2) {
             throw new IllegalArgumentException("Ungültiges Archiv oder Reserveprofil");
+        }
+        String magic = new String(archive, 0, 4, StandardCharsets.US_ASCII);
+        if (!magic.equals("CQR1") && !magic.equals("CQR2")) {
+            throw new IllegalArgumentException("Unbekannte Archivversion");
         }
         int dataCount = (archive.length + SHARD_BYTES - 1) / SHARD_BYTES;
         int groups = (dataCount + 5) / 6;
@@ -28,6 +34,9 @@ final class CqrFrames {
             byte[][] shards = new byte[count + reserve][SHARD_BYTES];
             for (int index = 0; index < count; index++) {
                 int start = (group * 6 + index) * SHARD_BYTES;
+                if (magic.equals("CQR2") && start + SHARD_BYTES > archive.length) {
+                    RANDOM.nextBytes(shards[index]);
+                }
                 System.arraycopy(archive, start, shards[index], 0,
                         Math.min(SHARD_BYTES, archive.length - start));
                 for (int j = 0; j < SHARD_BYTES; j++) {
@@ -37,8 +46,8 @@ final class CqrFrames {
                 }
             }
             for (int index = 0; index < shards.length; index++) {
-                String prefix = String.format(Locale.ROOT, "CQR1%s%04X%X%X%X%08X",
-                        id, group, index, count, reserve, archive.length);
+                String prefix = String.format(Locale.ROOT, "%s%s%04X%X%X%X%08X",
+                        magic, id, group, index, count, reserve, archive.length);
                 CRC32 crc = new CRC32();
                 crc.update(prefix.getBytes(StandardCharsets.US_ASCII));
                 crc.update(shards[index]);

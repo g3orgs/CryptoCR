@@ -9,10 +9,26 @@ public final class PageEstimator {
     private PageEstimator() {}
 
     public static long pages(long zlibBytes, int codesPerPage, int reservePerGroup) {
+        return pagesWithOverhead(zlibBytes, ARCHIVE_OVERHEAD_BYTES, codesPerPage,
+                reservePerGroup);
+    }
+
+    /** CQR2 adds a two-byte filename length and the encrypted filename bytes. */
+    public static long pagesNamed(long zlibBytes, int fileNameBytes,
+                                  int codesPerPage, int reservePerGroup) {
+        if (fileNameBytes < 1 || fileNameBytes > 255) {
+            throw new IllegalArgumentException("invalid CQR2 filename length");
+        }
+        return pagesWithOverhead(zlibBytes, ARCHIVE_OVERHEAD_BYTES + 2L + fileNameBytes,
+                codesPerPage, reservePerGroup);
+    }
+
+    private static long pagesWithOverhead(long zlibBytes, long overhead,
+                                          int codesPerPage, int reservePerGroup) {
         if (zlibBytes < 0 || codesPerPage < 1 || reservePerGroup < 0 || reservePerGroup > 2) {
             throw new IllegalArgumentException("invalid page-estimation parameters");
         }
-        long archiveBytes = Math.addExact(zlibBytes, ARCHIVE_OVERHEAD_BYTES);
+        long archiveBytes = Math.addExact(zlibBytes, overhead);
         if (archiveBytes > 0xFFFFFFFFL) {
             throw new IllegalArgumentException("CQR1 archive length limit exceeded");
         }

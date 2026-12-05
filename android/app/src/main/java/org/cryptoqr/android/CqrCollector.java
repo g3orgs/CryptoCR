@@ -8,21 +8,24 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.CRC32;
 
-/** Collects CQR1 codes in any order and reconstructs at most two missing codes per group. */
+/** Collects CQR1/CQR2 codes in any order and reconstructs missing shards. */
 final class CqrCollector {
     private final Map<Integer, Map<Integer, byte[]>> groups = new HashMap<>();
     private String id;
+    private String magic;
     private int length = -1;
     private int reserve = -1;
     private int collected;
 
     byte[] add(String scanned) throws Exception {
         String frame = scanned.trim();
-        if (frame.length() != 694 || !frame.startsWith("CQR1") || !frame.endsWith("END")
+        if (frame.length() != 694 || !(frame.startsWith("CQR1") || frame.startsWith("CQR2"))
+                || !frame.endsWith("END")
                 || !frame.substring(4, 43).matches("[0-9A-F]+")) {
             throw new IllegalArgumentException("Kein vollständiger CQR1-Code");
         }
         String frameId = frame.substring(4, 20);
+        String frameMagic = frame.substring(0, 4);
         int group = parse(frame, 20, 24);
         int index = parse(frame, 24, 25);
         int count = parse(frame, 25, 26);
@@ -42,7 +45,7 @@ final class CqrCollector {
         crc.update(frame.substring(0, 35).getBytes(StandardCharsets.US_ASCII));
         crc.update(shard);
         if (crc.getValue() != expectedCrc) throw new IllegalArgumentException("QR-Block beschädigt");
-        if (id != null && (!id.equals(frameId) || length != frameLength
+        if (id != null && (!id.equals(frameId) || !magic.equals(frameMagic) || length != frameLength
                 || reserve != frameReserve)) {
             throw new IllegalArgumentException("Code gehört zu einem anderen Ausdruck");
         }
@@ -56,6 +59,7 @@ final class CqrCollector {
             collected++;
         }
         id = frameId;
+        magic = frameMagic;
         length = (int) frameLength;
         reserve = frameReserve;
         return result();
@@ -67,7 +71,7 @@ final class CqrCollector {
         int dataCount = (length + CqrFrames.SHARD_BYTES - 1) / CqrFrames.SHARD_BYTES;
         return dataCount + ((dataCount + 5) / 6) * reserve;
     }
-    void clear() { groups.clear(); id = null; length = -1; reserve = -1; collected = 0; }
+    void clear() { groups.clear(); id = null; magic = null; length = -1; reserve = -1; collected = 0; }
 
     private byte[] result() throws Exception {
         int dataCount = (length + CqrFrames.SHARD_BYTES - 1) / CqrFrames.SHARD_BYTES;
@@ -131,6 +135,9 @@ final class CqrCollector {
             for (byte[] shard : data) output.write(shard);
         }
         byte[] archive = Arrays.copyOf(output.toByteArray(), length);
+        if (!new String(archive, 0, 4, StandardCharsets.US_ASCII).equals(magic)) {
+            throw new IllegalArgumentException("Archivversion stimmt nicht");
+        }
         String actualId = CqrFrames.hex(MessageDigest.getInstance("SHA-256").digest(archive), 8);
         if (!actualId.equals(id)) throw new IllegalArgumentException("Archiv-Prüfsumme stimmt nicht");
         return archive;

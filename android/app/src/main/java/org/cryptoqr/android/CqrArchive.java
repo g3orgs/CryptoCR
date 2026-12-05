@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.CharacterCodingException;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.Arrays;
@@ -19,7 +20,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/** Byte-exact CQR1 archive core. QR frames and PDF layout are separate. */
+/** Versioned CQR1/CQR2 archive core. QR frames and PDF layout are separate. */
 final class CqrArchive {
     static final int MAX_INPUT = 1_000_000;
     private static final int HEADER_BYTES = 48;
@@ -29,6 +30,12 @@ final class CqrArchive {
     private static final int LANES = 4;
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    static final class RestoredFile {
+        final byte[] bytes;
+        final String name; // null for legacy CQR1, which never stored a name.
+        RestoredFile(byte[] bytes, String name) { this.bytes = bytes; this.name = name; }
+    }
+
     static byte[] encrypt(byte[] input, char[] password) throws Exception {
         byte[] salt = new byte[16];
         byte[] nonce = new byte[12];
@@ -37,19 +44,45 @@ final class CqrArchive {
         return encryptWithValues(input, password, salt, nonce);
     }
 
+    static byte[] encryptNamed(byte[] input, String fileName, char[] password) throws Exception {
+        byte[] salt = new byte[16];
+        byte[] nonce = new byte[12];
+        RANDOM.nextBytes(salt);
+        RANDOM.nextBytes(nonce);
+        return encryptNamedWithValues(input, fileName, password, salt, nonce);
+    }
+
+    /** Fixed values are permitted only for CQR2 interoperability tests. */
+    static byte[] encryptNamedWithValues(byte[] input, String fileName, char[] password,
+                                         byte[] salt, byte[] nonce) throws Exception {
+        byte[] name = encodeName(fileName);
+        try {
+            return encryptVersion(input, password, salt, nonce, 2, name);
+        } finally {
+            Arrays.fill(name, (byte) 0);
+        }
+    }
+
     /** Fixed values are permitted only for test vectors. Production calls encrypt(). */
     static byte[] encryptWithValues(byte[] input, char[] password, byte[] salt,
                                     byte[] nonce) throws Exception {
+        return encryptVersion(input, password, salt, nonce, 1, null);
+    }
+
+    private static byte[] encryptVersion(byte[] input, char[] password, byte[] salt,
+                                         byte[] nonce, int version, byte[] name) throws Exception {
         if (input.length > MAX_INPUT) throw new IllegalArgumentException("Datei zu groß");
         if (password.length == 0) throw new IllegalArgumentException("Masterkennwort fehlt");
         if (salt.length != 16 || nonce.length != 12) throw new IllegalArgumentException("Salt/Nonce");
         byte[] header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.BIG_ENDIAN)
-                .put(new byte[]{'C', 'Q', 'R', '1', 1, 1, 1, 1})
+                .put(new byte[]{'C', 'Q', 'R', (byte) ('0' + version), (byte) version, 1, 1, 1})
                 .putInt(MEMORY_KIB).putInt(ITERATIONS).putInt(LANES)
                 .put(salt).put(nonce).array();
         byte[] compressed = compress(input);
-        byte[] plaintext = ByteBuffer.allocate(8 + compressed.length).order(ByteOrder.BIG_ENDIAN)
-                .putLong(input.length).put(compressed).array();
+        ByteBuffer plain = ByteBuffer.allocate(8 + (name == null ? 0 : 2 + name.length)
+                + compressed.length).order(ByteOrder.BIG_ENDIAN).putLong(input.length);
+        if (name != null) plain.putShort((short) name.length).put(name);
+        byte[] plaintext = plain.put(compressed).array();
         Arrays.fill(compressed, (byte) 0);
         byte[] key = deriveKey(password, salt);
         try {
@@ -69,18 +102,27 @@ final class CqrArchive {
     }
 
     static byte[] decrypt(byte[] archive, char[] password) throws Exception {
+        return decryptFile(archive, password).bytes;
+    }
+
+    static RestoredFile decryptFile(byte[] archive, char[] password) throws Exception {
         if (archive.length < 72 || archive.length > MAX_INPUT + 4096) {
             throw new IllegalArgumentException("Ungültige Archivgröße");
         }
         if (password.length == 0) throw new IllegalArgumentException("Masterkennwort fehlt");
         byte[] header = Arrays.copyOf(archive, HEADER_BYTES);
         ByteBuffer fields = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN);
-        if (fields.get() != 'C' || fields.get() != 'Q' || fields.get() != 'R'
-                || fields.get() != '1' || fields.get() != 1 || fields.get() != 1
+        if (fields.get() != 'C' || fields.get() != 'Q' || fields.get() != 'R') {
+            throw new IllegalArgumentException("Unbekannte Archivkennung");
+        }
+        byte magicVersion = fields.get();
+        byte formatVersion = fields.get();
+        if (!((magicVersion == '1' && formatVersion == 1)
+                || (magicVersion == '2' && formatVersion == 2)) || fields.get() != 1
                 || fields.get() != 1 || fields.get() != 1
                 || fields.getInt() != MEMORY_KIB || fields.getInt() != ITERATIONS
                 || fields.getInt() != LANES) {
-            throw new IllegalArgumentException("Unbekannte CQR1-Version oder Parameter");
+            throw new IllegalArgumentException("Unbekannte Archivversion oder Parameter");
         }
         byte[] salt = Arrays.copyOfRange(header, 20, 36);
         byte[] nonce = Arrays.copyOfRange(header, 36, 48);
@@ -103,9 +145,53 @@ final class CqrArchive {
             if (originalLength < 0 || originalLength > MAX_INPUT) {
                 throw new IllegalArgumentException("Archiv überschreitet die Ausgabegrenze");
             }
-            return decompress(plaintext, 8, plaintext.length - 8, (int) originalLength);
+            int payloadOffset = 8;
+            String name = null;
+            if (formatVersion == 2) {
+                if (plaintext.length < 18) throw new IllegalArgumentException("CQR2-Dateiname fehlt");
+                int nameLength = ((plaintext[8] & 255) << 8) | (plaintext[9] & 255);
+                if (nameLength < 1 || nameLength > 255 || 10 + nameLength + 8 > plaintext.length) {
+                    throw new IllegalArgumentException("CQR2-Dateiname beschädigt");
+                }
+                try {
+                    name = StandardCharsets.UTF_8.newDecoder()
+                            .decode(ByteBuffer.wrap(plaintext, 10, nameLength)).toString();
+                } catch (CharacterCodingException error) {
+                    throw new IllegalArgumentException("CQR2-Dateiname ungültig", error);
+                }
+                validateName(name);
+                payloadOffset = 10 + nameLength;
+            }
+            return new RestoredFile(decompress(plaintext, payloadOffset,
+                    plaintext.length - payloadOffset, (int) originalLength), name);
         } finally {
             Arrays.fill(plaintext, (byte) 0);
+        }
+    }
+
+    static int fileNameByteLength(String fileName) {
+        return encodeName(fileName).length;
+    }
+
+    private static byte[] encodeName(String fileName) {
+        validateName(fileName);
+        byte[] encoded = fileName.getBytes(StandardCharsets.UTF_8);
+        if (encoded.length > 255 || !new String(encoded, StandardCharsets.UTF_8).equals(fileName)) {
+            throw new IllegalArgumentException("Dateiname zu lang oder ungültig");
+        }
+        return encoded;
+    }
+
+    private static void validateName(String fileName) {
+        if (fileName == null || fileName.isEmpty() || fileName.equals(".")
+                || fileName.equals("..")) {
+            throw new IllegalArgumentException("Originaldateiname fehlt");
+        }
+        for (int i = 0; i < fileName.length(); i++) {
+            char character = fileName.charAt(i);
+            if (character == '/' || character == '\\' || character < 32 || character == 127) {
+                throw new IllegalArgumentException("Dateiname enthält Pfad- oder Steuerzeichen");
+            }
         }
     }
 

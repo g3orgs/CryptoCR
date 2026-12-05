@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory(prefix="cryptoqr-cqr1-") as directory:
         str(jdk / "bin/javac"), "-cp", str(jar), "-d", str(out),
         str(root / "android/app/src/main/java/org/cryptoqr/android/CqrArchive.java"),
         str(root / "android/app/src/test/java/org/cryptoqr/android/CqrArchiveVectorCheck.java"),
+        str(root / "android/app/src/test/java/org/cryptoqr/android/Cqr2ArchiveVectorCheck.java"),
     ], check=True)
     for case in json.loads((root / "vectors/cqr1-v1.json").read_text())["cases"]:
         subprocess.run([
@@ -26,5 +27,13 @@ with tempfile.TemporaryDirectory(prefix="cryptoqr-cqr1-") as directory:
             "org.cryptoqr.android.CqrArchiveVectorCheck",
             case["archive_hex"], case["test_password"], case["input_hex"],
             case["salt_hex"], case["nonce_hex"],
+        ], check=True)
+        print(case["name"], "OK")
+    for case in json.loads((root / "vectors/cqr2-v1.json").read_text())["cases"]:
+        subprocess.run([
+            str(jdk / "bin/java"), "-cp", f"{out}:{jar}",
+            "org.cryptoqr.android.Cqr2ArchiveVectorCheck",
+            case["archive_hex"], case["file_name"], case["input_hex"],
+            case["test_password"], case["salt_hex"], case["nonce_hex"],
         ], check=True)
         print(case["name"], "OK")

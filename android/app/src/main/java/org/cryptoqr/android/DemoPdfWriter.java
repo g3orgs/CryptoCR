@@ -12,6 +12,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -19,16 +20,18 @@ import java.util.Map;
 /** A4 QR pages for encrypted CQR1 archives and the separate plaintext CQD1 demo. */
 final class DemoPdfWriter {
     static void write(byte[] utf8, int perPage, OutputStream output) throws Exception {
-        writeFrames(DemoFrames.fromUtf8(utf8), perPage, 0, false, output);
+        writeFrames(DemoFrames.fromUtf8(utf8), perPage, 0, null, output);
     }
 
     static void writeEncrypted(byte[] archive, int perPage, int reserve,
                                OutputStream output) throws Exception {
-        writeFrames(CqrFrames.fromArchive(archive, reserve), perPage, reserve, true, output);
+        String magic = new String(archive, 0, 4, StandardCharsets.US_ASCII);
+        writeFrames(CqrFrames.fromArchive(archive, reserve), perPage, reserve, magic, output);
     }
 
     private static void writeFrames(List<String> frames, int perPage, int reserve,
-                                    boolean encrypted, OutputStream output) throws Exception {
+                                    String magic, OutputStream output) throws Exception {
+        boolean encrypted = magic != null;
         if (perPage != 6 && perPage != 8 && perPage != 10 && perPage != 12) {
             throw new IllegalArgumentException("Ungültige Seitendichte");
         }
@@ -57,7 +60,7 @@ final class DemoPdfWriter {
                 canvas.drawColor(Color.WHITE);
                 paint.setTextSize(15);
                 paint.setFakeBoldText(true);
-                canvas.drawText(encrypted ? "CryptoQR CQR1 | verschluesseltes Archiv"
+                canvas.drawText(encrypted ? "CryptoQR " + magic + " | verschluesseltes Archiv"
                         : "CryptoQR | Klartext-Demotest", margin, 30, paint);
                 paint.setFakeBoldText(false);
                 paint.setTextSize(9);
@@ -96,7 +99,7 @@ final class DemoPdfWriter {
                     }
                     paint.setFakeBoldText(true);
                     paint.setTextSize(9);
-                    String label = (encrypted ? "CQR1 " : "DEMO ")
+                    String label = (encrypted ? magic + " " : "DEMO ")
                             + (position + 1) + "/" + frames.size();
                     canvas.drawText(label, cellLeft + (cellWidth - paint.measureText(label)) / 2,
                             y + codeSize + 12, paint);
@@ -107,7 +110,8 @@ final class DemoPdfWriter {
                         ? "zlib/DEFLATE | Nonce 12 B | Tag 16 B | AAD: 48-B-Header"
                         : "Mit CryptoQR Android scannen. Reihenfolge ist egal.", margin, 811, paint);
                 canvas.drawText(encrypted
-                        ? "Offenes Format: KRYPTOFORMAT-v1.md und QR-FORMAT-v1.md"
+                        ? "Offenes Format: KRYPTOFORMAT-v" + (magic.equals("CQR2") ? "2" : "1")
+                        + ".md und QR-FORMAT-v" + (magic.equals("CQR2") ? "2" : "1") + ".md"
                         : "CQD1 ist unverschluesselter Testtext, kein Passwort-Backup.",
                         margin, 823, paint);
                 pdf.finishPage(page);

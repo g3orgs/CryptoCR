@@ -1,27 +1,46 @@
 package org.cryptoqr.android;
 
+import java.io.ByteArrayInputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-/** Plain-JDK transport check, including all two-code erasures in the first group. */
+/** Plain-JDK transport check, including all two-code erasures in each group. */
 public final class CqrFramesCheck {
     public static void main(String[] args) throws Exception {
         byte[] original = new byte[3457];
         new Random(1).nextBytes(original);
-        char[] password = "CQR1 transport test 123!".toCharArray();
-        byte[] archive = CqrArchive.encrypt(original, password);
-        if (Arrays.equals(archive, CqrArchive.encrypt(original, password))) {
+        char[] password = "CQR transport test 123!".toCharArray();
+        byte[] legacy = CqrArchive.encrypt(original, password);
+        if (Arrays.equals(legacy, CqrArchive.encrypt(original, password))) {
             throw new AssertionError("Fresh salt and nonce missing");
         }
+        check(legacy, original, null, password);
+        byte[] named = CqrArchive.encryptNamed(original, "notfall-backup.bin", password);
+        check(named, original, "notfall-backup.bin", password);
+        System.out.println("CQR1/CQR2 frames, padding and parity OK");
+    }
+
+    private static void check(byte[] archive, byte[] original, String expectedName,
+                              char[] password) throws Exception {
         for (int reserve = 0; reserve <= 2; reserve++) {
             List<String> frames = CqrFrames.fromArchive(archive, reserve);
+            if (expectedName != null) {
+                long compressed = CompressionSizer.count(new ByteArrayInputStream(original));
+                long predicted = PageEstimator.pagesNamed(compressed,
+                        CqrArchive.fileNameByteLength(expectedName), 8, reserve);
+                long actual = (frames.size() + 7L) / 8;
+                if (predicted != actual) throw new AssertionError("Page estimate differs");
+            }
             CqrCollector collector = new CqrCollector();
             byte[] result = null;
             for (int i = frames.size() - 1; i >= 0; i--) result = collector.add(frames.get(i));
             if (!Arrays.equals(archive, result)) throw new AssertionError("Round trip failed");
-            if (!Arrays.equals(original, CqrArchive.decrypt(result, password))) {
-                throw new AssertionError("End-to-end CQR1 recovery failed");
+            CqrArchive.RestoredFile restored = CqrArchive.decryptFile(result, password);
+            if (!Arrays.equals(original, restored.bytes)
+                    || !(expectedName == null ? restored.name == null
+                    : expectedName.equals(restored.name))) {
+                throw new AssertionError("End-to-end recovery failed");
             }
             if (!Arrays.equals(archive, collector.add(frames.get(0)))) {
                 throw new AssertionError("Duplicate changed result");
@@ -54,7 +73,30 @@ public final class CqrFramesCheck {
             } catch (IllegalArgumentException expected) {
                 // CRC or Base45 rejects the changed frame.
             }
+            if (expectedName != null) checkPadding(archive, frames);
         }
-        System.out.println("CQR1 frames and parity OK");
+    }
+
+    private static void checkPadding(byte[] archive, List<String> frames) {
+        int used = archive.length % CqrFrames.SHARD_BYTES;
+        if (used == 0) return;
+        int lastData = (archive.length - 1) / CqrFrames.SHARD_BYTES;
+        int group = lastData / 6;
+        int index = lastData % 6;
+        for (String frame : frames) {
+            if (Integer.parseInt(frame.substring(20, 24), 16) != group
+                    || Character.digit(frame.charAt(24), 16) != index) continue;
+            byte[] shard = CqrFrames.fromBase45(frame.substring(43, 691));
+            for (int pos = 0; pos < used; pos++) {
+                if (shard[pos] != archive[lastData * CqrFrames.SHARD_BYTES + pos]) {
+                    throw new AssertionError("Last data shard differs");
+                }
+            }
+            for (int pos = used; pos < shard.length; pos++) {
+                if (shard[pos] != 0) return;
+            }
+            throw new AssertionError("CQR2 last shard still has zero padding");
+        }
+        throw new AssertionError("Last CQR2 data shard missing");
     }
 }

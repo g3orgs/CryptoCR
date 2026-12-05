@@ -29,7 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-/** Reads CQR1 and CQD1 frames from local images, PDF pages or copied text files. */
+/** Reads CQR1, CQR2 and CQD1 frames from images, PDFs or copied text files. */
 final class QrFileReader {
     private static final Map<DecodeHintType, Object> HINTS = new EnumMap<>(DecodeHintType.class);
     static {
@@ -122,7 +122,7 @@ final class QrFileReader {
         }
         String text = bytes.toString("UTF-8");
         LinkedHashSet<String> frames = new LinkedHashSet<>();
-        for (String magic : new String[]{"CQD1", "CQR1"}) {
+        for (String magic : new String[]{"CQD1", "CQR1", "CQR2"}) {
             for (int start = text.indexOf(magic); start >= 0;
                  start = text.indexOf(magic, start + 4)) {
                 if (start + 694 <= text.length()) frames.add(text.substring(start, start + 694));
@@ -212,7 +212,8 @@ final class QrFileReader {
                 }
                 try {
                     String text = new Decoder().decode(matrix).getText();
-                    if ((text.startsWith("CQD1") || text.startsWith("CQR1"))
+                    if ((text.startsWith("CQD1") || text.startsWith("CQR1")
+                            || text.startsWith("CQR2"))
                             && text.length() == 694) frames.add(text);
                 } catch (ReaderException ignored) {
                     // This cell is blank or not aligned to the CryptoQR layout.
