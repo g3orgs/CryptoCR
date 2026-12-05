@@ -27,8 +27,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
 import androidx.core.content.FileProvider;
 
 import java.io.InputStream;
@@ -64,6 +62,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_ARCHIVE = 7;
     private static final int SAVE_RESTORED = 8;
     private static final int CREATE_ENCRYPTED_PDF = 9;
+    private static final int LIVE_SCAN = 10;
     private static final int[] CODES_PER_PAGE = {6, 8, 10, 12};
     private static final String[] RESERVE_LABELS = {"Keine", "Normal", "Hoch"};
 
@@ -77,6 +76,7 @@ public final class MainActivity extends Activity {
     private long loadGeneration;
     private final DemoCollector demo = new DemoCollector();
     private final CqrCollector cqr = new CqrCollector();
+    private final LinkedHashSet<String> knownScanKeys = new LinkedHashSet<>();
     private TextView scanState;
     private TextView restoredText;
     private TextView demoPages;
@@ -214,7 +214,8 @@ public final class MainActivity extends Activity {
         TextView demoLabel = label("QR-Scan und Dateiimport: CQR2, CQR1 oder Klartext-Demo",
                 14, true, PRIMARY);
         addWithTopMargin(content, demoLabel, 28);
-        addStyledButton(content, "Kamera öffnen", true, 36, this::startCameraScan);
+        addStyledButton(content, "QR-Codes fortlaufend scannen", true, 36,
+                this::startCameraScan);
         addStyledButton(content, "PDF oder Bilder wählen", false, 12, this::pickQrFiles);
         addStyledButton(content, "Systemkamera nutzen", false, 12, this::takeQrPhoto);
 
@@ -234,6 +235,7 @@ public final class MainActivity extends Activity {
         addStyledButton(content, "Scanliste leeren", false, 20, () -> {
             demo.clear();
             cqr.clear();
+            knownScanKeys.clear();
             readyArchive = null;
             scanState.setText("Noch keine Codes gelesen");
             restoredText.setText("");
@@ -430,12 +432,10 @@ public final class MainActivity extends Activity {
             return;
         }
         try {
-            new IntentIntegrator(this)
-                    .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
-                    .setOrientationLocked(false)
-                    .setPrompt("Einen CQR2-, CQR1- oder CQD1-Code scannen")
-                    .setBeepEnabled(false)
-                    .initiateScan();
+            Intent scan = new Intent(this, ContinuousScanActivity.class);
+            scan.putStringArrayListExtra(ContinuousScanActivity.EXTRA_KNOWN_KEYS,
+                    new ArrayList<>(knownScanKeys));
+            startActivityForResult(scan, LIVE_SCAN);
         } catch (RuntimeException error) {
             Toast.makeText(this, "Kamera konnte nicht gestartet werden: " + error.getMessage(),
                     Toast.LENGTH_LONG).show();
@@ -490,6 +490,29 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == LIVE_SCAN) {
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> scans = data.getStringArrayListExtra(
+                        ContinuousScanActivity.EXTRA_FRAMES);
+                if (scans != null) {
+                    int accepted = 0;
+                    for (String frame : scans) {
+                        try {
+                            addScannedFrame(frame);
+                            accepted++;
+                        } catch (Exception error) {
+                            Toast.makeText(this, "QR-Code: " + error.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
+                    if (accepted > 0) {
+                        Toast.makeText(this, accepted + " QR-Codes vom Scanner erhalten",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+            return;
+        }
         if (requestCode == CREATE_ENCRYPTED_PDF) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 Uri target = data.getData();
@@ -653,19 +676,6 @@ public final class MainActivity extends Activity {
             }
             return;
         }
-        IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
-        if (scanResult != null) {
-            if (scanResult.getContents() != null) {
-                try {
-                    addScannedFrame(scanResult.getContents());
-                } catch (Exception error) {
-                    Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-                }
-            } else {
-                scanState.setText("Live-Scanner ohne Ergebnis beendet. Systemkamera oder PDF nutzen.");
-            }
-            return;
-        }
         if (requestCode != PICK_FILE || resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
@@ -826,6 +836,7 @@ public final class MainActivity extends Activity {
         if (frame.startsWith("CQR1") || frame.startsWith("CQR2")) {
             if (readyArchive != null) return;
             byte[] archive = cqr.add(frame);
+            knownScanKeys.add(frame.substring(0, 43));
             scanState.setText(cqr.collected() + " von " + cqr.total() + " Codes gelesen");
             if (archive != null) {
                 readyArchive = archive;
@@ -835,6 +846,7 @@ public final class MainActivity extends Activity {
             }
         } else {
             addDemoFrame(frame);
+            knownScanKeys.add(frame.substring(0, 43));
         }
     }
 
