@@ -21,7 +21,7 @@ Die Demo nutzt QR-Maske 1. Sie vermeidet einen bei diesem Testbild beobachteten 
 3. Alle acht Codes scannen; Reihenfolge und doppelte Scans sind egal.
 4. Die App zeigt „Vollständig“ und den Text aus [Demo-Original](output/demo/CryptoQR_Demo_Original.txt).
 
-Ohne Kamera: In der App „QR-Bild, PDF oder Textdatei importieren“ wählen und das Demo-PDF direkt öffnen. Auch einzelne QR-Fotos oder eine Textdatei mit kopierten CQD1-Frames sind möglich. Die Verarbeitung bleibt lokal auf dem Gerät.
+Ohne Kamera: In der App „QR-Bild, PDF oder Textdatei importieren“ wählen und das Demo-PDF direkt öffnen. Auch einzelne QR-Fotos oder eine Textdatei mit kopierten CQD1-Frames sind möglich. Alternativ kann „QR-Code mit Systemkamera fotografieren“ jeden Code einzeln aufnehmen. Die Verarbeitung bleibt lokal auf dem Gerät.
 
 Eigene UTF-8-Textdateien lassen sich in der App wählen und über „Demo-PDF aus gewählter Datei erstellen“ als PDF speichern. Die App zeigt die dafür nötige Seitenzahl getrennt von der CQR1-Vorschau. Der Demotest ist auf drei Druckseiten begrenzt. Alternativ unter Linux:
 

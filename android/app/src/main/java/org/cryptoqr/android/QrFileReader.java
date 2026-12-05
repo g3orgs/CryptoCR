@@ -13,10 +13,13 @@ import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.NotFoundException;
+import com.google.zxing.ReaderException;
 import com.google.zxing.Result;
+import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.multi.GenericMultipleBarcodeReader;
+import com.google.zxing.qrcode.decoder.Decoder;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -60,7 +63,7 @@ final class QrFileReader {
                 }
                 for (int number = 0; number < renderer.getPageCount(); number++) {
                     try (PdfRenderer.Page page = renderer.openPage(number)) {
-                        float scale = Math.min(4.2f, 3600f / Math.max(page.getWidth(), page.getHeight()));
+                        float scale = Math.min(4.0f, 3400f / Math.max(page.getWidth(), page.getHeight()));
                         int width = Math.max(1, Math.round(page.getWidth() * scale));
                         int height = Math.max(1, Math.round(page.getHeight() * scale));
                         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
@@ -147,12 +150,15 @@ final class QrFileReader {
         if (frames.size() < 12 && source.isCropSupported()) {
             decodeDemoGrid(source, width, height, frames);
         }
+        if (frames.size() < 12) {
+            decodeKnownDemoGrid(pixels, width, height, frames);
+        }
         return new ArrayList<>(frames);
     }
 
     private static void addFrame(LinkedHashSet<String> frames, Result result) {
         String value = result.getText();
-        if (value != null && value.startsWith("CQD1") && value.length() == 694) frames.add(value);
+        if (value != null && !value.isEmpty()) frames.add(value);
     }
 
     private static void decodeDemoGrid(BinaryBitmap source, int width, int height,
@@ -175,6 +181,37 @@ final class QrFileReader {
                             source.crop(x, y, size, size), HINTS));
                 } catch (NotFoundException ignored) {
                     // This cell is empty or belongs to the other grid profile.
+                }
+            }
+        }
+    }
+
+    private static void decodeKnownDemoGrid(int[] pixels, int width, int height,
+                                            LinkedHashSet<String> frames) {
+        // Sample module centers directly. PDFium anti-aliasing can defeat normal QR detection.
+        for (int columns : new int[]{2, 3}) {
+            float margin = 25f, top = 83f, bottom = 53f;
+            float cellWidth = (595f - 2 * margin) / columns;
+            float cellHeight = (842f - top - bottom) / 4;
+            float codeSize = Math.min(cellWidth - 20, cellHeight - 25);
+            for (int row = 0; row < 4; row++) for (int col = 0; col < columns; col++) {
+                float xPt = margin + col * cellWidth + (cellWidth - codeSize) / 2;
+                float yPt = top + row * cellHeight + 3;
+                BitMatrix matrix = new BitMatrix(97);
+                for (int yy = 0; yy < 97; yy++) for (int xx = 0; xx < 97; xx++) {
+                    int x = Math.round((xPt + (xx + 4.5f) * codeSize / 105f) / 595f * width);
+                    int y = Math.round((yPt + (yy + 4.5f) * codeSize / 105f) / 842f * height);
+                    if (x < 0 || y < 0 || x >= width || y >= height) continue;
+                    int pixel = pixels[y * width + x];
+                    int luminance = (((pixel >>> 16) & 255) + ((pixel >>> 8) & 255)
+                            + (pixel & 255)) / 3;
+                    if (luminance < 128) matrix.set(xx, yy);
+                }
+                try {
+                    String text = new Decoder().decode(matrix).getText();
+                    if (text.startsWith("CQD1") && text.length() == 694) frames.add(text);
+                } catch (ReaderException ignored) {
+                    // This cell is blank or not aligned to the demo layout.
                 }
             }
         }

@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -20,12 +21,15 @@ import android.widget.Toast;
 
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
+import androidx.core.content.FileProvider;
 
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.File;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +42,7 @@ public final class MainActivity extends Activity {
     private static final int CREATE_DEMO_PDF = 2;
     private static final int PICK_QR_FILES = 3;
     private static final int REQUEST_CAMERA = 4;
+    private static final int TAKE_QR_PHOTO = 5;
     private static final int[] CODES_PER_PAGE = {6, 8, 10, 12};
     private static final String[] RESERVE_LABELS = {"Keine", "Normal", "Hoch"};
 
@@ -55,11 +60,16 @@ public final class MainActivity extends Activity {
     private TextView demoPages;
     private Button exportDemo;
     private Uri selectedUri;
+    private File pendingPhoto;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         CrashRecorder.install(this);
+        if (savedInstanceState != null) {
+            String photoPath = savedInstanceState.getString("pendingPhotoPath");
+            if (photoPath != null) pendingPhoto = new File(photoPath);
+        }
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -125,9 +135,14 @@ public final class MainActivity extends Activity {
         addWithTopMargin(content, demoPages, 6);
 
         Button scan = new Button(this);
-        scan.setText("Demo-QR-Code scannen");
+        scan.setText("Live-QR-Scanner öffnen (Test)");
         scan.setOnClickListener(v -> startCameraScan());
         addWithTopMargin(content, scan, 12);
+
+        Button takePhoto = new Button(this);
+        takePhoto.setText("QR-Code mit Systemkamera fotografieren");
+        takePhoto.setOnClickListener(v -> takeQrPhoto());
+        content.addView(takePhoto);
 
         Button importQr = new Button(this);
         importQr.setText("QR-Bild, PDF oder Textdatei importieren");
@@ -173,6 +188,12 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
         setContentView(scroll);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        if (pendingPhoto != null) state.putString("pendingPhotoPath", pendingPhoto.getAbsolutePath());
+        super.onSaveInstanceState(state);
     }
 
     private void pickFile() {
@@ -238,6 +259,27 @@ public final class MainActivity extends Activity {
         startActivityForResult(pick, PICK_QR_FILES);
     }
 
+    private void takeQrPhoto() {
+        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        try {
+            File directory = new File(getCacheDir(), "camera");
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new IOException("Kamera-Zwischenspeicher nicht verfügbar");
+            }
+            pendingPhoto = File.createTempFile("cryptoqr-", ".jpg", directory);
+            Uri target = FileProvider.getUriForFile(this,
+                    getPackageName() + ".fileprovider", pendingPhoto);
+            camera.putExtra(MediaStore.EXTRA_OUTPUT, target);
+            camera.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            startActivityForResult(camera, TAKE_QR_PHOTO);
+        } catch (Exception error) {
+            if (pendingPhoto != null) pendingPhoto.delete();
+            pendingPhoto = null;
+            Toast.makeText(this, "Systemkamera: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -291,7 +333,21 @@ public final class MainActivity extends Activity {
                         uris.add(clips.getItemAt(i).getUri());
                     }
                 }
-                if (!uris.isEmpty()) importQrFiles(uris);
+                if (!uris.isEmpty()) importQrFiles(uris, null);
+            }
+            return;
+        }
+        if (requestCode == TAKE_QR_PHOTO) {
+            File photo = pendingPhoto;
+            pendingPhoto = null;
+            if (photo != null) {
+                if (resultCode == RESULT_OK) {
+                    Uri uri = FileProvider.getUriForFile(this,
+                            getPackageName() + ".fileprovider", photo);
+                    importQrFiles(Collections.singletonList(uri), photo);
+                } else {
+                    photo.delete();
+                }
             }
             return;
         }
@@ -303,6 +359,8 @@ public final class MainActivity extends Activity {
                 } catch (Exception error) {
                     Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
                 }
+            } else {
+                scanState.setText("Live-Scanner ohne Ergebnis beendet. Systemkamera oder PDF nutzen.");
             }
             return;
         }
@@ -342,7 +400,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void importQrFiles(List<Uri> uris) {
+    private void importQrFiles(List<Uri> uris, File cleanup) {
         scanState.setText("QR-Dateien werden lokal gelesen …");
         worker.execute(() -> {
             try {
@@ -350,12 +408,22 @@ public final class MainActivity extends Activity {
                 for (Uri uri : uris) frames.addAll(QrFileReader.read(getContentResolver(), uri));
                 runOnUiThread(() -> {
                     if (frames.isEmpty()) {
-                        scanState.setText("Keine CQD1-Demokodierung gefunden");
+                        scanState.setText("Kein QR-Code in der Datei erkannt");
+                        return;
+                    }
+                    List<String> demoFrames = new ArrayList<>();
+                    for (String frame : frames) {
+                        if (frame.startsWith("CQD1") && frame.length() == 694) {
+                            demoFrames.add(frame);
+                        }
+                    }
+                    if (demoFrames.isEmpty()) {
+                        scanState.setText(frames.size() + " QR-Codes erkannt, aber kein CQD1-Democode");
                         return;
                     }
                     try {
-                        for (String frame : frames) addDemoFrame(frame);
-                        Toast.makeText(this, frames.size() + " QR-Codes aus Datei gelesen",
+                        for (String frame : demoFrames) addDemoFrame(frame);
+                        Toast.makeText(this, demoFrames.size() + " QR-Codes aus Datei gelesen",
                                 Toast.LENGTH_LONG).show();
                     } catch (Exception error) {
                         Toast.makeText(this, "Importfehler: " + error.getMessage(),
@@ -367,6 +435,8 @@ public final class MainActivity extends Activity {
                     scanState.setText("QR-Datei konnte nicht gelesen werden");
                     Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
                 });
+            } finally {
+                if (cleanup != null) cleanup.delete();
             }
         });
     }
