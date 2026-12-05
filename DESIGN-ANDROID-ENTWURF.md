@@ -1,6 +1,6 @@
 # CryptoQR: Android-Designentwurf
 
-Status: Mockup freigegeben. Startansicht und getrennte Demo-Abläufe sind in Android 0.2.3 umgesetzt. Dunkelmodus, dynamische Farben und der echte CQR1-Produktivablauf folgen später.
+Status: Mockup freigegeben. Startansicht und getrennte Abläufe sind in Android umgesetzt. Version 0.3.0 enthält einen CQR1-Testablauf; Dunkelmodus, dynamische Farben und eine Sicherheitsfreigabe folgen später.
 
 ## Grundlage
 

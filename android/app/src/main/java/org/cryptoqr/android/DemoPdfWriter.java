@@ -16,10 +16,19 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** A4 demo pages only; data is deliberately plaintext. */
+/** A4 QR pages for encrypted CQR1 archives and the separate plaintext CQD1 demo. */
 final class DemoPdfWriter {
     static void write(byte[] utf8, int perPage, OutputStream output) throws Exception {
-        List<String> frames = DemoFrames.fromUtf8(utf8);
+        writeFrames(DemoFrames.fromUtf8(utf8), perPage, 0, false, output);
+    }
+
+    static void writeEncrypted(byte[] archive, int perPage, int reserve,
+                               OutputStream output) throws Exception {
+        writeFrames(CqrFrames.fromArchive(archive, reserve), perPage, reserve, true, output);
+    }
+
+    private static void writeFrames(List<String> frames, int perPage, int reserve,
+                                    boolean encrypted, OutputStream output) throws Exception {
         if (perPage != 6 && perPage != 8 && perPage != 10 && perPage != 12) {
             throw new IllegalArgumentException("Ungültige Seitendichte");
         }
@@ -48,12 +57,16 @@ final class DemoPdfWriter {
                 canvas.drawColor(Color.WHITE);
                 paint.setTextSize(15);
                 paint.setFakeBoldText(true);
-                canvas.drawText("CryptoQR | Klartext-Demotest", margin, 30, paint);
+                canvas.drawText(encrypted ? "CryptoQR CQR1 | verschluesseltes Archiv"
+                        : "CryptoQR | Klartext-Demotest", margin, 30, paint);
                 paint.setFakeBoldText(false);
                 paint.setTextSize(9);
-                canvas.drawText("Bei 100% auf A4 drucken | Keine echten Zugangsdaten", margin, 47, paint);
+                canvas.drawText(encrypted
+                        ? "Argon2id v0x13: 64 MiB, t=3, p=4, NFC/UTF-8 | AES-256-GCM"
+                        : "Bei 100% auf A4 drucken | Keine echten Zugangsdaten", margin, 47, paint);
                 canvas.drawText("Seite " + (pageIndex + 1) + "/" + pageCount + " | "
-                        + frames.size() + " Codes", margin, 61, paint);
+                        + frames.size() + " Codes"
+                        + (encrypted ? " | Reserve je Gruppe: " + reserve : ""), margin, 61, paint);
                 for (int slot = 0; slot < perPage; slot++) {
                     int position = pageIndex * perPage + slot;
                     if (position >= frames.size()) break;
@@ -83,14 +96,20 @@ final class DemoPdfWriter {
                     }
                     paint.setFakeBoldText(true);
                     paint.setTextSize(9);
-                    String label = "DEMO " + (position + 1) + "/" + frames.size();
+                    String label = (encrypted ? "CQR1 " : "DEMO ")
+                            + (position + 1) + "/" + frames.size();
                     canvas.drawText(label, cellLeft + (cellWidth - paint.measureText(label)) / 2,
                             y + codeSize + 12, paint);
                     paint.setFakeBoldText(false);
                 }
                 paint.setTextSize(8);
-                canvas.drawText("Mit CryptoQR Android scannen. Reihenfolge ist egal.", margin, 811, paint);
-                canvas.drawText("CQD1 ist unverschluesselter Testtext, kein Passwort-Backup.", margin, 823, paint);
+                canvas.drawText(encrypted
+                        ? "zlib/DEFLATE | Nonce 12 B | Tag 16 B | AAD: 48-B-Header"
+                        : "Mit CryptoQR Android scannen. Reihenfolge ist egal.", margin, 811, paint);
+                canvas.drawText(encrypted
+                        ? "Offenes Format: KRYPTOFORMAT-v1.md und QR-FORMAT-v1.md"
+                        : "CQD1 ist unverschluesselter Testtext, kein Passwort-Backup.",
+                        margin, 823, paint);
                 pdf.finishPage(page);
             }
             pdf.writeTo(output);

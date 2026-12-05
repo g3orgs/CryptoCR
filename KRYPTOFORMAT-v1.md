@@ -1,6 +1,6 @@
 # CryptoQR CQR1: kryptografischer Archivkern
 
-Status: **präziser Formatvorschlag**, noch nicht implementiert oder unabhängig geprüft. Diese Datei beschreibt ausschließlich die verschlüsselten Archivbytes. QR-Text, Blocknummern, Reserve und PDF gehören zur Transportschicht und dürfen die hier beschriebenen Bytes nicht verändern.
+Status: **präziser Formatvorschlag mit Android-Testimplementierung**, noch nicht unabhängig sicherheitsgeprüft. Diese Datei beschreibt ausschließlich die verschlüsselten Archivbytes. QR-Text, Blocknummern, Reserve und PDF gehören zur Transportschicht und dürfen die hier beschriebenen Bytes nicht verändern.
 
 ## Grundsätze
 

@@ -1,6 +1,6 @@
 # CryptoQR CQR1: QR-Transportschicht (Entwurf)
 
-Status: genauer **Entwurf**, noch nicht mit gedruckten Codes und mehreren Kamera-Apps validiert. Diese Schicht transportiert die unveränderten Archivbytes aus [KRYPTOFORMAT-v1.md](KRYPTOFORMAT-v1.md). QR-Texte und Reserve sind keine zusätzliche Verschlüsselung.
+Status: genauer **Entwurf mit Android-Testimplementierung**, noch nicht mit verschlüsselten Ausdrucken und mehreren Kamera-Apps validiert. Diese Schicht transportiert die unveränderten Archivbytes aus [KRYPTOFORMAT-v1.md](KRYPTOFORMAT-v1.md). QR-Texte und Reserve sind keine zusätzliche Verschlüsselung.
 
 ## Kapazitätsentscheidung
 
