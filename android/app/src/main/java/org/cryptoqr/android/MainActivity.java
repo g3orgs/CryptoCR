@@ -720,8 +720,8 @@ public final class MainActivity extends Activity {
                 pendingRestored = restored;
                 Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 save.addCategory(Intent.CATEGORY_OPENABLE);
-                save.setType("application/octet-stream");
-                save.putExtra(Intent.EXTRA_TITLE, "CryptoQR-Wiederhergestellt.bin");
+                save.setType(RestoredFileType.mime(restored));
+                save.putExtra(Intent.EXTRA_TITLE, RestoredFileType.name(restored));
                 startActivityForResult(save, SAVE_RESTORED);
             });
         } catch (Exception error) {
