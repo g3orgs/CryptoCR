@@ -23,7 +23,7 @@ Android wurde bereits als erste App-Plattform begonnen; der Linux-Referenzdecode
 
 ## Android-Prototyp
 
-Der [Android-Quellcode](android/README.md) enthält Dateiimport, lokale zlib-Größenberechnung, Seitenvorschau, CQD1-Demo-PDF-Export und Kamerascan mit Textwiederherstellung. Er **verschlüsselt noch nicht**; CQD1 ist ausdrücklich kein Backup. Die Debug-APK wird unter `output/apk/` abgelegt und ist bewusst nicht Teil des Git-Repositories.
+Der [Android-Quellcode](android/README.md) enthält Dateiimport, lokale zlib-Größenberechnung, Seitenvorschau, CQD1-Demo-PDF-Export sowie Kamera- und Dateiimport von QR-Codes mit Textwiederherstellung. Er **verschlüsselt noch nicht**; CQD1 ist ausdrücklich kein Backup. Die Debug-APK wird unter `output/apk/` abgelegt und ist bewusst nicht Teil des Git-Repositories.
 
 **Keine echten Zugangsdaten, Kennwörter oder unverschlüsselten Exporte in dieses Repository aufnehmen.** Der Entwurf ist nicht sicherheitsgeprüft und darf noch nicht als einziges Notfall-Backup verwendet werden.
 
