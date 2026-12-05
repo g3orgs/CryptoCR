@@ -4,6 +4,8 @@ Status: Architekturentwurf, **noch kein freigegebenes Sicherheitsformat**. Vor d
 
 Der kryptografische Archivkern ist in [KRYPTOFORMAT-v1.md](KRYPTOFORMAT-v1.md) bytegenau festgelegt. Bei Abweichungen gilt diese separate Beschreibung für die Archivbytes. Dieses Dokument beschreibt darüber hinaus QR-Transport und Bedienablauf.
 
+Die QR-Aufteilung, der Text pro Code und die Reserve sind in [QR-FORMAT-v1.md](QR-FORMAT-v1.md) als genauer Entwurf beschrieben. Bei Abweichungen gilt diese separate Beschreibung für die Transportschicht.
+
 ## Zweck und Bedrohungsmodell
 
 Eine beliebige Textdatei soll lokal in ein verschlüsseltes Archiv verwandelt, auf QR-Codes gedruckt und später ohne Internet wiederhergestellt werden. Die Codes dürfen in beliebiger Reihenfolge gescannt oder mit einer gewöhnlichen QR-App als Text in eine Datei kopiert werden. Das Format und ein freier Decoder sollen eine Wiederherstellung ohne die ursprüngliche App ermöglichen.
@@ -22,19 +24,13 @@ Angenommen wird ein Angreifer, der alle Codes, diese Spezifikation und beliebig 
 
 ## QR-Textblock
 
-Jeder QR-Code enthält genau einen Textblock mit ASCII-Zeichen. Die logischen Felder sind:
-
-`CQR1 | Archiv-ID | Gruppe | Blocknummer | Daten-/Reserve-Kennung | Gruppenparameter | Prüfsumme | Base45-Nutzdaten | END`
-
-Die genaue Serialisierung (Feldbreiten, Trennzeichen, Prüfsummenverfahren und Alphabetregeln) wird vor der Implementierung festgelegt und mit Testvektoren veröffentlicht. Ein Trennzeichen darf nicht im Base45-Alphabet vorkommen. Ein Ende-Marker ist für einen einzelnen QR-Code nicht erforderlich, erleichtert aber das Einsammeln vieler kopierter Texte in einer Datei. Die Blocknummer und Archiv-ID stehen auch menschenlesbar unter dem QR-Code.
-
-Die zufällige Archiv-ID verhindert versehentliches Vermischen verschiedener Monatsstände. Blocknummern und Gruppenparameter erlauben beliebige Scanreihenfolge und das Erkennen fehlender oder doppelt gescannter Teile. Die Prüfsumme findet Kopier- und Scanfehler **pro Block**; sie ist kein kryptografischer Echtheitsnachweis. Dafür ist der GCM-Tag des vollständigen Archivs zuständig.
+Jeder QR-Code enthält genau einen ASCII-Textblock mit fester Länge. [QR-FORMAT-v1.md](QR-FORMAT-v1.md) definiert die Zeichenpositionen, Archivkennung, Gruppe, Blocknummer, CRC und Base45-Nutzdaten. Die Blocknummer und Archivkennung stehen auch menschenlesbar unter dem QR-Code. Die CRC erkennt Scan- und Kopierfehler, während erst der GCM-Tag des vollständigen Archivs dessen Echtheit prüft.
 
 ## Reserve und Druckdichte
 
-Die QR-Fehlerkorrektur hilft bei Schäden *innerhalb* eines Codes. Zusätzliche Reserveblöcke sollen den vollständigen Verlust einzelner Codes ausgleichen. Ein systematischer Erasure-Code soll aus beliebigen `k` von `n` Blöcken einer Gruppe deren `k` Datenblöcke rekonstruieren können. Sind in einer Gruppe mehr als `n-k` Codes verloren, ist diese Gruppe nicht rekonstruierbar. Gruppen und Druckseiten sind getrennte Begriffe; die Platzierung soll zusammengehörige Daten- und Reserveblöcke möglichst über Seiten verteilen.
+Die QR-Fehlerkorrektur hilft bei Schäden *innerhalb* eines Codes. Zusätzliche Reserveblöcke gleichen den vollständigen Verlust von einem oder zwei Codes je Gruppe aus. Der genaue Zweiparitäts-Code ist in [QR-FORMAT-v1.md](QR-FORMAT-v1.md) definiert. Gruppen und Druckseiten sind getrennte Begriffe; die Platzierung soll zusammengehörige Daten- und Reserveblöcke möglichst über Seiten verteilen.
 
-Bedienoptionen: 6, 8, 10 oder 12 Codes pro A4-Seite sowie Reserve `keine`, `normal` oder `hoch`. Die tatsächliche QR-Version, physische Modulgröße, interne QR-Fehlerkorrektur und die genaue Zuordnung von `normal`/`hoch` zu `k` und `n` bleiben bis zum Druck- und Scantest offen. Höhere Dichte darf nicht stillschweigend die Lesbarkeit unterschreiten. Eine zweite, getrennt gelagerte Kopie schützt besser gegen den Verlust einer ganzen Seite oder des gesamten Ausdrucks.
+Bedienoptionen: 6, 8, 10 oder 12 Codes pro A4-Seite sowie Reserve `keine`, `normal` oder `hoch`. Der Startwert ist QR-Version 20 mit interner Fehlerkorrektur Q und 432 Archivbytes je Code. Die physische Druckgröße muss im Praxistest bestätigt werden. Höhere Dichte darf nicht stillschweigend die Lesbarkeit unterschreiten. Eine zweite, getrennt gelagerte Kopie schützt besser gegen den Verlust einer ganzen Seite oder des gesamten Ausdrucks.
 
 ## Wiederherstellung
 
@@ -50,12 +46,11 @@ Mindestens: `CryptoQR Format CQR1`, Archiv-ID, Erstellungsdatum als Orientierung
 
 ## Vor der Implementierung festzulegen
 
-- Exaktes Kompressionsformat und Grenzwerte für Eingabedatei, Seitenzahl und Archivkopf.
-- Exakte Binärserialisierung des Archivkopfs einschließlich AAD und Byte-Reihenfolge.
-- Unicode-Normalisierung des Kennworts und Verhalten bei Sonderzeichen.
-- Exakter Erasure-Code, Gruppengröße, Reserveprofile und Verteilung auf Druckseiten.
-- QR-Version, Base45-Nutzlast je Code und Druckgröße nach realen Scanversuchen.
-- Offen veröffentlichte Testvektoren: korrektes Archiv, falsches Kennwort, beschädigter Textblock, fehlender Block, vertauschte Reihenfolge, gemischte Archiv-IDs.
+- Grenzwerte für Eingabedatei und Druckseitenzahl in der Anwendung.
+- Druckgröße und Scanbarkeit des QR-Startprofils mit realen Geräten.
+- Tests, ob gewöhnliche QR-Apps Base45-Leerzeichen unverändert kopieren.
+- Offen veröffentlichte Transport-Testvektoren: Frame-CRC, fehlender Block, vertauschte Reihenfolge, gemischte Archiv-IDs.
+- Konkrete Platzierung der Codes auf A4 und Verhalten bei einer verlorenen ganzen Seite.
 
 ## Grundlagen
 
