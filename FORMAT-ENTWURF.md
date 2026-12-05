@@ -35,6 +35,7 @@ Bedienoptionen: 6, 8, 10 oder 12 Codes pro A4-Seite sowie Reserve `keine`, `norm
 ## Wiederherstellung
 
 1. Die Anwendung liest QR-Codes mit der Kamera **oder** eine Textdatei mit kopierten QR-Textblöcken. Ein offener Referenzdecoder akzeptiert dieselbe Textdatei.
+   Der Linux-Referenzdecoder akzeptiert zusätzlich Bilddateien und gescannte PDF-Seiten, erkennt darin mehrere QR-Codes und sammelt deren Blöcke ohne angeschlossene Kamera.
 2. Sie sucht Blöcke anhand der Formatkennung und eindeutigen Begrenzungen, prüft die Block-Prüfsummen, verwirft identische Duplikate und trennt verschiedene Archiv-IDs. Unterschiedliche Inhalte mit gleicher Archiv-ID und Blocknummer sind ein Fehler.
 3. Sie prüft pro Gruppe die vorhandenen Blocknummern und rekonstruiert fehlende Datenblöcke, soweit die Reserve reicht. Danach setzt sie den verschlüsselten Archivdatensatz in seiner ursprünglichen Reihenfolge zusammen und entfernt nur die im Format definierte Auffüllung.
 4. Erst dann fragt sie nach dem Masterkennwort. Sie leitet mit den **im Archiv gespeicherten** Argon2id-Parametern den Schlüssel ab und entschlüsselt mit AES-256-GCM. Ein fehlgeschlagener GCM-Tag liefert keinerlei Klartext und wird als falsches Kennwort **oder** beschädigtes Archiv gemeldet.
