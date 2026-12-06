@@ -1,0 +1,13 @@
+<resources>
+    <style name="CryptoQRLight" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#5A4AA8</item>
+        <item name="android:windowBackground">#F8F7FD</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="CryptoQRDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#C1B6FF</item>
+        <item name="android:windowBackground">#13151D</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="CryptoQR" parent="CryptoQRLight" />
+</resources>

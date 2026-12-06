@@ -1,16 +1,14 @@
 package org.cryptoqr.android;
 
-import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,12 +17,12 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 
-/** Local, deliberately content-free diagnostics mirrored to Downloads on Android 10+. */
+/** Local diagnostics mirrored only to a folder whose write access was tested. */
 final class DiagnosticLog {
     private static Context app;
     private static File privateFile;
-    private static Uri downloadUri;
-    private static String downloadName;
+    private static Uri externalUri;
+    private static String externalName;
     private static boolean mirrorReady;
     private static boolean initialized;
 
@@ -43,35 +41,32 @@ final class DiagnosticLog {
                     output.write("\nNeuer Lauf:\n".getBytes(StandardCharsets.UTF_8));
                 }
             }
-            if (Build.VERSION.SDK_INT >= 29) {
-                SimpleDateFormat format = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT);
-                format.setTimeZone(TimeZone.getTimeZone("UTC"));
-                downloadName = "CryptoQR-Diagnose-" + format.format(new Date()) + ".txt";
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, downloadName);
-                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                downloadUri = app.getContentResolver().insert(
-                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            Uri tree = OutputFolder.selected(app);
+            if (tree != null) {
+                try { attachFolder(tree); }
+                catch (Exception error) { record("DIAGNOSTIC_FOLDER_UNAVAILABLE "
+                        + error.getClass().getSimpleName()); }
             }
             record("START " + deviceInfo());
-            record("DOWNLOAD_LOG " + (downloadUri == null ? "unavailable" : downloadName));
+            record("EXTERNAL_LOG " + (externalUri == null ? "unavailable" : externalName));
         } catch (Throwable failure) {
             // Diagnostics may never prevent the app from starting.
             record("DIAGNOSTIC_SETUP_FAILED " + failure.getClass().getSimpleName());
         }
     }
 
-    static synchronized void record(String event) {
-        if (privateFile == null) return;
+    static synchronized boolean record(String event) {
+        if (privateFile == null) return false;
         try {
             String line = timestamp() + " " + event + "\n";
             try (FileOutputStream output = new FileOutputStream(privateFile, true)) {
                 output.write(line.getBytes(StandardCharsets.UTF_8));
             }
-            mirrorToDownloads();
+            mirrorToFolder();
+            return true;
         } catch (Throwable ignored) {
             // Keep normal app behavior even if a vendor's Downloads provider fails.
+            return false;
         }
     }
 
@@ -92,8 +87,15 @@ final class DiagnosticLog {
         record(report.toString());
     }
 
-    static synchronized String downloadName() {
-        return mirrorReady ? downloadName : null;
+    static synchronized String externalName() {
+        return mirrorReady ? externalName : null;
+    }
+
+    /** Creating and writing the real log file is the write-permission preflight. */
+    static synchronized void useFolder(Context context, Uri tree) throws IOException {
+        if (!initialized) init(context);
+        attachFolder(tree);
+        record("EXTERNAL_LOG_READY " + externalName);
     }
 
     static synchronized String read() {
@@ -107,9 +109,9 @@ final class DiagnosticLog {
         }
     }
 
-    private static void mirrorToDownloads() {
-        if (downloadUri == null || app == null) return;
-        try (OutputStream output = app.getContentResolver().openOutputStream(downloadUri, "wt")) {
+    private static void mirrorToFolder() {
+        if (externalUri == null || app == null) return;
+        try (OutputStream output = app.getContentResolver().openOutputStream(externalUri, "wt")) {
             if (output == null) {
                 mirrorReady = false;
                 return;
@@ -120,6 +122,25 @@ final class DiagnosticLog {
             mirrorReady = false;
             // The private copy remains available for the next launch.
         }
+    }
+
+    private static void attachFolder(Uri tree) throws IOException {
+        SimpleDateFormat format = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        String name = "CryptoQR-Diagnose-" + format.format(new Date()) + ".txt";
+        OutputFolder.CreatedFile created = OutputFolder.create(app, tree, name, "text/plain");
+        try (OutputStream output = app.getContentResolver().openOutputStream(created.uri, "wt")) {
+            if (output == null) throw new IOException("Diagnose-Datei nicht beschreibbar");
+            output.write(Files.readAllBytes(privateFile.toPath()));
+            output.flush();
+        } catch (Exception error) {
+            OutputFolder.delete(app, created.uri);
+            if (error instanceof IOException) throw (IOException) error;
+            throw new IOException("Diagnose-Datei nicht beschreibbar", error);
+        }
+        externalUri = created.uri;
+        externalName = created.name;
+        mirrorReady = true;
     }
 
     private static String deviceInfo() {

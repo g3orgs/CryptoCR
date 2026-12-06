@@ -4,8 +4,9 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="CryptoQR"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/CryptoQR"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
@@ -16,14 +17,5 @@
             </intent-filter>
         </activity>
         <activity android:name=".ContinuousScanActivity" android:exported="false" />
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
     </application>
 </manifest>

@@ -2,7 +2,6 @@ package org.cryptoqr.android;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -36,31 +35,46 @@ public final class ContinuousScanActivity extends Activity {
 
     private final LinkedHashSet<String> frames = new LinkedHashSet<>();
     private final LinkedHashSet<String> knownKeys = new LinkedHashSet<>();
+    private final CqrCollector collector = new CqrCollector();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private DecoratedBarcodeView scanner;
+    private AppTheme theme;
     private TextView count;
     private TextView feedback;
     private String lastFeedbackCode;
     private long lastFeedbackAt;
+    private boolean returning;
+    private Runnable removeSystemBack;
     private final Runnable clearFeedback = () -> feedback.setVisibility(View.INVISIBLE);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppTheme.apply(this);
         super.onCreate(savedInstanceState);
+        theme = AppTheme.current(this);
         CrashRecorder.install(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        AppChrome.configureWindow(getWindow(), !theme.dark);
+        removeSystemBack = AppChrome.handleSystemBack(this, this::returnFrames);
         if (savedInstanceState != null) {
             ArrayList<String> old = savedInstanceState.getStringArrayList(EXTRA_FRAMES);
             if (old != null) frames.addAll(old);
             ArrayList<String> known = savedInstanceState.getStringArrayList(EXTRA_KNOWN_KEYS);
             if (known != null) knownKeys.addAll(known);
+            for (String frame : frames) {
+                if (frame.startsWith("CQR1") || frame.startsWith("CQR2")) {
+                    try { collector.add(frame); } catch (Exception ignored) { }
+                }
+            }
         } else {
             ArrayList<String> known = getIntent().getStringArrayListExtra(EXTRA_KNOWN_KEYS);
             if (known != null) knownKeys.addAll(known);
         }
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(theme.background);
+        root.setPadding(0, dp(12), 0, 0);
+        AppChrome.applySafePadding(root);
         scanner = new DecoratedBarcodeView(this);
         scanner.setDecoderFactory(new DefaultDecoderFactory(
                 Collections.singletonList(BarcodeFormat.QR_CODE)));
@@ -70,10 +84,13 @@ public final class ContinuousScanActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(20), dp(12), dp(20), dp(12));
-        top.setBackgroundColor(0xDD17151D);
+        top.setPadding(dp(12), dp(4), dp(12), dp(4));
+        top.setBackgroundColor(theme.surface);
+        top.addView(AppChrome.iconButton(this, R.drawable.ic_back, "Zurück", this::returnFrames),
+                dp(48), dp(48));
         count = new TextView(this);
-        count.setTextColor(Color.WHITE);
+        count.setPaddingRelative(dp(12), 0, dp(6), 0);
+        count.setTextColor(theme.text);
         count.setTextSize(17);
         count.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         updateCount();
@@ -81,15 +98,14 @@ public final class ContinuousScanActivity extends Activity {
         Button finish = new Button(this);
         finish.setText("Fertig");
         finish.setAllCaps(false);
-        finish.setTextColor(Color.WHITE);
-        finish.setBackground(rounded(0xFF5A4AA8));
+        finish.setTextColor(theme.onAccent);
+        finish.setBackground(rounded(theme.accent));
         finish.setOnClickListener(v -> returnFrames());
         top.addView(finish);
         FrameLayout.LayoutParams topPosition = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         root.addView(top, topPosition);
 
         feedback = new TextView(this);
-        feedback.setTextColor(Color.WHITE);
         feedback.setTextSize(19);
         feedback.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         feedback.setGravity(Gravity.CENTER);
@@ -118,6 +134,7 @@ public final class ContinuousScanActivity extends Activity {
     }
 
     private void accept(String value) {
+        if (returning) return;
         if (value == null || value.length() != 694
                 || !(value.startsWith("CQR2") || value.startsWith("CQR1")
                 || value.startsWith("CQD1"))) return;
@@ -132,6 +149,16 @@ public final class ContinuousScanActivity extends Activity {
         if (added) {
             updateCount();
             showFeedback("Erfasst ✓", true);
+            if (value.startsWith("CQR1") || value.startsWith("CQR2")) {
+                try {
+                    if (collector.add(value) != null) {
+                        returnFrames();
+                        return;
+                    }
+                } catch (Exception ignored) {
+                    // MainActivity reports malformed or unrelated frames after the session.
+                }
+            }
         } else if (!value.equals(lastFeedbackCode) || now - lastFeedbackAt > 1500) {
             showFeedback("Bereits erfasst", false);
         } else {
@@ -147,7 +174,8 @@ public final class ContinuousScanActivity extends Activity {
 
     private void showFeedback(String message, boolean fresh) {
         feedback.setText(message);
-        feedback.setBackground(rounded(fresh ? 0xDD266653 : 0xDD5A4AA8));
+        feedback.setTextColor(fresh ? theme.onMint : theme.onAccent);
+        feedback.setBackground(rounded(fresh ? theme.mint : theme.accent));
         feedback.setVisibility(View.VISIBLE);
         handler.removeCallbacks(clearFeedback);
         handler.postDelayed(clearFeedback, 1050);
@@ -165,6 +193,8 @@ public final class ContinuousScanActivity extends Activity {
     }
 
     private void returnFrames() {
+        if (returning) return;
+        returning = true;
         Intent result = new Intent();
         result.putStringArrayListExtra(EXTRA_FRAMES, new ArrayList<>(frames));
         setResult(RESULT_OK, result);
@@ -196,6 +226,7 @@ public final class ContinuousScanActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (removeSystemBack != null) removeSystemBack.run();
         handler.removeCallbacks(clearFeedback);
         super.onDestroy();
     }

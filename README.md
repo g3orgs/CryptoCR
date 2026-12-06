@@ -1,31 +1,36 @@
-# CryptoQR
+# CryptoQR für Android
 
-Offline-Projekt für ein offenes, verschlüsseltes Papierarchiv mit QR-Codes. Dieses Repository enthält **Spezifikation, öffentliche Testdaten und eine Android-Testimplementierung**. Es gibt noch keine sicherheitsgeprüfte Produktiv-App.
+Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüsselt die Datei mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Später liest du das PDF ein oder scannst den Ausdruck, gibst dein Kennwort ein und erhältst deine Datei zurück. Das funktioniert offline.
 
-## Spezifikationsstand
+**[APK für Android herunterladen](https://github.com/g3orgs/CryptoCR/releases/latest)** · Ab Android 8.0. Öffne im Release unter **Assets** die Datei mit der Endung `.apk`. Version 0.7.0 ist ein signierter Debug-Build zum Ausprobieren. Im Release findest du auch die SHA-256-Prüfsumme der APK.
 
-- [Gesamtentwurf](FORMAT-ENTWURF.md): Ablauf, Druck und Wiederherstellung.
-- [CQR2-Kryptokern](KRYPTOFORMAT-v2.md): bytegenaues Archivformat mit verschlüsseltem Originaldateinamen.
-- [CQR2-QR-Transport](QR-FORMAT-v2.md): Blockformat, Reserve und zufällige Füllbytes im letzten Block.
-- [CQR1-Kryptokern](KRYPTOFORMAT-v1.md) und [CQR1-QR-Transport](QR-FORMAT-v1.md): weiterhin lesbare Vorgängerversion ohne Dateinamen.
-- [CQR1-Testvektoren](vectors/cqr1-v1.json) und [CQR2-Testvektoren](vectors/cqr2-v1.json): ausschließlich erfundene Daten mit festen Salt- und Nonce-Werten.
+<img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.7.0 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
 
-Die Vektoren lassen sich mit `python3 tests/cqr1_vectors.py check` und `python3 tests/cqr2_vectors.py check` prüfen. Dafür ist Python 3 mit `cryptography` und Argon2id-Unterstützung nötig. `generate` überschreibt eingefrorene Vektoren und ist nur bei einer bewussten Formatänderung vorgesehen.
+## In zwei Minuten ausprobieren
 
-Die Reservegleichungen des QR-Entwurfs lassen sich mit `python3 tests/qr_parity_check.py` für alle Verlustmuster mit bis zu zwei fehlenden Codes je Gruppe prüfen. Die Druckdichteproben mit 8, 10 und 12 Codes wurden auf Papier gescannt; der verschlüsselte Druck- und Scanweg muss noch auf dem Nutzergerät geprüft werden.
+1. Öffne **Verschlüsseln → demo.txt erzeugen**. Wähle beim ersten Mal einen Speicherordner. Die App legt die Beispieldatei dort ab und wählt sie für dich aus. Für eine eigene Datei nimmst du **Datei auswählen**.
+2. Tippe auf die **A4-Druckvorschau**, um die Seiten anzusehen. Für den ersten Versuch kannst du die Voreinstellungen übernehmen.
+3. Tippe auf **Verschlüsseltes QR-PDF erstellen**, gib ein Kennwort ein und bestätige es. Im gewählten Ordner liegt jetzt `CryptoQR-CQR2.pdf`.
+4. Gehe zurück und öffne **Entschlüsseln → PDF oder Bilder wählen**. Wähle das gerade erzeugte PDF. Sobald genügend Codes vorliegen, fragt CryptoQR nach dem Kennwort.
+5. Gib dasselbe Kennwort ein. Im Speicherordner findest du den wiederhergestellten Text. Liegt dort bereits `demo.txt`, erhält die neue Datei einen freien Namen wie `demo (1).txt`. Du kannst beide Dateien zum Vergleich öffnen.
 
-Drei A4-Testseiten mit 8, 10 und 12 dicht gefüllten, **synthetischen** QR-Codes lassen sich mit `tests/make_print_tests.py` und ReportLab erzeugen. Die fertigen PDFs liegen unter `output/pdf/` und sind bewusst nicht Teil des Git-Repositories. Sie sind reine Druck- und Scanproben, **keine gültigen verschlüsselten Backups**.
+## Auf Papier sichern
 
-Der [CQD1-Demotest](DEMO-CQD1.md) erzeugt aus einer UTF-8-Textdatei ein **unverschlüsseltes** PDF und stellt den Text in der Android-App aus ungeordneten Scans wieder her. Ein mitgeliefertes Beispiel enthält acht Codes auf einer A4-Seite. Für eigene Test-PDFs benötigt das Python-Skript `reportlab` und `segno`.
+Drucke das PDF auf A4 in **tatsächlicher Größe (100 %)**. Für den Rückweg wähle **Entschlüsseln → QR-Codes fortlaufend scannen** und halte die Kamera nacheinander über die Codes. Die Reihenfolge ist egal.
 
-Der geplante Linux-Referenzdecoder soll neben kopierten QR-Texten auch Bilddateien und gescannte PDF-Seiten direkt auswerten. Dafür ist keine Webcam nötig.
+- **A4-Raster** bestimmt, wie viele Codes nebeneinander und untereinander Platz haben. Die Vorschau zeigt ihre Größe in Millimetern und die Zahl der Seiten. Bei vier Codes nebeneinander lohnt sich ein Probedruck mit deinem Drucker.
+- **Ausfallschutz** fügt Ersatzcodes hinzu. Bei **1 je Gruppe** darf in jeder Gruppe ein beliebiger Code fehlen. Bei **2 je Gruppe** dürfen zwei fehlen. Mit **Keine** brauchst du alle Nutzcodes. Passt die Datei in einen Nutzcode, entsteht ohne Ersatz genau ein QR-Code.
 
-Android wurde bereits als erste App-Plattform begonnen; der Linux-Referenzdecoder bleibt für die unabhängige Formatprüfung vorgesehen. iOS ist auf Wunsch des Nutzers vorerst zurückgestellt, weil kein eigener Mac für Build und Signierung vorhanden ist. Das offene Format bleibt später auch für iOS nutzbar.
+## Was schützt mein Kennwort?
 
-## Android-Prototyp
+Die QR-Codes enthalten den verschlüsselten Dateiinhalt und bei neu erstellten Archiven auch den verschlüsselten Originalnamen. Das PDF selbst lässt sich ansehen und ausdrucken. Wer eine Kopie besitzt, kann Kennwörter offline ausprobieren. Verwende deshalb ein langes, zufälliges Kennwort und bewahre es getrennt vom Ausdruck auf. Es gibt keine Funktion zum Zurücksetzen.
 
-Der [Android-Quellcode](android/README.md) exportiert jetzt CQR2-Archive mit verschlüsseltem Originaldateinamen und zufälliger Füllung des letzten QR-Blocks. Die App nutzt Argon2id und AES-256-GCM; CQR1-Archive bleiben lesbar. CQD1 bleibt als ausdrücklich unverschlüsselter Demotest erhalten. Die Debug-APK wird unter `output/apk/` abgelegt und ist bewusst nicht Teil des Git-Repositories.
+Die Quelldatei und die wiederhergestellte Datei liegen weiterhin lesbar in ihrem jeweiligen Ordner. Die App unterstützt Dateien bis 1.000.000 Byte und höchstens 50 Druckseiten. Der Code ist öffentlich einsehbar. Eine unabhängige Sicherheitsprüfung steht aus. Behalte deshalb für wichtige Daten eine weitere Sicherung und probiere die Wiederherstellung aus.
 
-**Keine echten Zugangsdaten, Kennwörter oder unverschlüsselten Exporte in dieses Repository aufnehmen.** Die neue Implementierung ist nicht unabhängig sicherheitsgeprüft und darf noch nicht als einziges Notfall-Backup verwendet werden.
+## Dokumentation und Quellcode
 
-Git-Tags `spec-v0.1.0` (Kryptokern) und `spec-v0.2.0` (QR-Transportentwurf) markieren versionierte **Entwürfe**, keine Sicherheitsfreigaben. Ein Remote ist nicht eingerichtet.
+- [Wie Verschlüsselung und Wiederherstellung funktionieren](Doku/Kryptografie.md) – beide Abläufe als Diagramme und die einzelnen Schritte im Code.
+- [Aktuelles Archivformat CQR2](KRYPTOFORMAT-v2.md) und [Aufteilung in QR-Codes](QR-FORMAT-v2.md).
+- [Vorgängerformat CQR1](KRYPTOFORMAT-v1.md), [CQR1-QR-Codes](QR-FORMAT-v1.md) und [historischer Klartext-Demotest CQD1](DEMO-CQD1.md).
+- [Öffentliche Testvektoren für CQR2](vectors/cqr2-v1.json) und [CQR1](vectors/cqr1-v1.json).
+- [Android-App selbst bauen](android/README.md) und [ursprünglicher Gesamtentwurf](FORMAT-ENTWURF.md).

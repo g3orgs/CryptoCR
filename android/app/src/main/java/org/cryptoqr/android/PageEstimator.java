@@ -8,23 +8,52 @@ public final class PageEstimator {
 
     private PageEstimator() {}
 
+    static final class Plan {
+        final int dataCodes;
+        final int reserveCodes;
+        final int totalCodes;
+        final int pages;
+        private final int reservePerGroup;
+
+        private Plan(int dataCodes, int groups, int codesPerPage, int reservePerGroup) {
+            this.dataCodes = dataCodes;
+            this.reservePerGroup = reservePerGroup;
+            reserveCodes = groups * reservePerGroup;
+            totalCodes = dataCodes + reserveCodes;
+            pages = (int) ((totalCodes + (long) codesPerPage - 1) / codesPerPage);
+        }
+
+        boolean isReserve(int position) {
+            if (position < 0 || position >= totalCodes) throw new IndexOutOfBoundsException();
+            int groupWidth = DATA_SHARDS_PER_GROUP + reservePerGroup;
+            int groupStart = (position / groupWidth) * DATA_SHARDS_PER_GROUP;
+            return position % groupWidth >= Math.min(DATA_SHARDS_PER_GROUP, dataCodes - groupStart);
+        }
+    }
+
+    static Plan planNamed(long zlibBytes, int fileNameBytes, PrintGrid grid, int reserve) {
+        return estimate(zlibBytes, namedOverhead(fileNameBytes), grid.capacity, reserve);
+    }
+
     public static long pages(long zlibBytes, int codesPerPage, int reservePerGroup) {
-        return pagesWithOverhead(zlibBytes, ARCHIVE_OVERHEAD_BYTES, codesPerPage,
-                reservePerGroup);
+        return estimate(zlibBytes, ARCHIVE_OVERHEAD_BYTES, codesPerPage, reservePerGroup).pages;
     }
 
     /** CQR2 adds a two-byte filename length and the encrypted filename bytes. */
     public static long pagesNamed(long zlibBytes, int fileNameBytes,
                                   int codesPerPage, int reservePerGroup) {
+        return estimate(zlibBytes, namedOverhead(fileNameBytes), codesPerPage, reservePerGroup).pages;
+    }
+
+    private static long namedOverhead(int fileNameBytes) {
         if (fileNameBytes < 1 || fileNameBytes > 255) {
             throw new IllegalArgumentException("invalid CQR2 filename length");
         }
-        return pagesWithOverhead(zlibBytes, ARCHIVE_OVERHEAD_BYTES + 2L + fileNameBytes,
-                codesPerPage, reservePerGroup);
+        return ARCHIVE_OVERHEAD_BYTES + 2L + fileNameBytes;
     }
 
-    private static long pagesWithOverhead(long zlibBytes, long overhead,
-                                          int codesPerPage, int reservePerGroup) {
+    private static Plan estimate(long zlibBytes, long overhead,
+                                 int codesPerPage, int reservePerGroup) {
         if (zlibBytes < 0 || codesPerPage < 1 || reservePerGroup < 0 || reservePerGroup > 2) {
             throw new IllegalArgumentException("invalid page-estimation parameters");
         }
@@ -37,7 +66,6 @@ public final class PageEstimator {
         if (groups > 65536L) {
             throw new IllegalArgumentException("CQR1 group limit exceeded");
         }
-        long totalCodes = Math.addExact(dataShards, Math.multiplyExact(groups, reservePerGroup));
-        return Math.addExact(totalCodes, codesPerPage - 1L) / codesPerPage;
+        return new Plan((int) dataShards, (int) groups, codesPerPage, reservePerGroup);
     }
 }

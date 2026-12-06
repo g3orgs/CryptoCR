@@ -1,6 +1,6 @@
 # Android-Prototyp
 
-**Nicht produktiver CQR2-Teststand:** Die App kann eine beliebige Datei bytegenau einschließlich Originaldateiname in ein verschlüsseltes `.cqr`-Archiv oder ein verschlüsseltes QR-PDF exportieren. Beim Import setzt sie CQR2- oder ältere CQR1-Blöcke aus Kamera, PDF, Bildern oder QR-Texten zusammen und bietet die entschlüsselte Originaldatei zum Speichern an. Die Reihenfolge der Codes ist beliebig; pro Gruppe können je nach Reserveprofil null, ein oder zwei Codes fehlen. Der ältere unverschlüsselte CQD1-Demotest bleibt separat. Der PDF-Export und -Import sind auf 50 Seiten begrenzt. **Die Implementierung wurde noch nicht unabhängig sicherheitsgeprüft; keine echten Geheimnisse als einziges Backup damit aufbewahren.**
+**Nicht produktiver CQR2-Teststand:** Die App kann eine beliebige Datei bytegenau einschließlich Originaldateiname in ein verschlüsseltes QR-PDF exportieren. Beim Import setzt sie CQR2- oder ältere CQR1-Blöcke aus Kamera, PDF, Bildern oder QR-Texten zusammen und speichert die entschlüsselte Originaldatei im gewählten Ordner. Die Reihenfolge der Codes ist beliebig; pro Gruppe können je nach Reserveprofil null, ein oder zwei Codes fehlen. Der ältere unverschlüsselte CQD1-Demotest bleibt separat. Der PDF-Export und -Import sind auf 50 Seiten begrenzt. **Die Implementierung wurde noch nicht unabhängig sicherheitsgeprüft; keine echten Geheimnisse als einziges Backup damit aufbewahren.**
 
 ## Bauen
 
@@ -10,12 +10,17 @@ Die Druckseitenberechnung kann ohne Android SDK mit einem JDK geprüft werden:
 
 ```bash
 javac -d /tmp/cryptoqr-check \
+  app/src/main/java/org/cryptoqr/android/PrintGrid.java \
   app/src/main/java/org/cryptoqr/android/PageEstimator.java \
   app/src/test/java/org/cryptoqr/android/PageEstimatorCheck.java
 java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
 ```
 
-Für die CQR1-Vorschau zählt `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das CQD1-Demo-PDF dagegen enthält den ausgewählten Text **im Klartext**. Die CQR1-Seitenvorschau und die CQD1-Demo-Seitenzahl werden getrennt angezeigt.
+## Frühere Teststände
+
+Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für 0.7.0](../README.md) beschreibt den aktuellen Funktionsumfang.
+
+Für die frühere CQR1-Vorschau zählte `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das damalige CQD1-Demo-PDF enthielt den ausgewählten Text **im Klartext**.
 
 Der unabhängige Python-Generator und der Java-Decoder werden mit `DemoRoundTripCheck` anhand derselben Testframes geprüft. Das Beispiel-PDF wurde mit 300 dpi gerendert; alle acht QR-Codes ließen sich daraus mit ZXing 3.5.3 dekodieren. Ein echter Kameratest auf dem Nutzergerät steht noch aus.
 
@@ -32,3 +37,15 @@ Version 0.4.0 schreibt neue Archive als CQR2. Der von Androids Dateianbieter gem
 Version 0.4.1 ersetzt den Einzelbild-Live-Scanner durch eine fortlaufende Kamerasitzung. Jeder neue CryptoQR-Code wird einmal gesammelt; eine kurze Einblendung meldet „Erfasst“ oder „Bereits erfasst“, auch für Codes aus einer vorigen Sitzung. „Fertig“ gibt die neuen Codes an den Entschlüsselungsablauf zurück. Pro Sitzung gelten höchstens 400 neue Codes, damit das Android-Aktivitätsergebnis klein bleibt. Die Systemkamera für einzelne Fotos und der PDF-/Bildimport bleiben verfügbar. Der Live-Kameratest auf dem Nutzergerät steht noch aus.
 
 Version 0.4.2 sichert den aktiven Bildschirm und die Dateivorschau über eine Android-Neuerstellung während der System-Dateiauswahl. Der Rückgabepfad stellt die Verschlüsseln-Ansicht bei Bedarf wieder her, bevor er ihre Felder benutzt. Zusätzlich legt die App beim Start auf Android 10+ eine `CryptoQR-Diagnose-*.txt` unter Downloads an und protokolliert Geräte-/Android-/App-Version, angefragte Berechtigungen und Import-Schritte. Bei einem Fehler schreibt sie Fehlertyp und Stackposition; Dateiname, Dateiinhalt und Masterkennwort werden nicht geloggt. „Diagnose teilen“ auf der Startseite gibt den lokalen Text über den Android-Teilen-Dialog aus. Diese Version soll den vom Nutzer gemeldeten Absturz direkt nach der Quelldateiauswahl eingrenzen und die wahrscheinliche Ursache durch fehlenden UI-Zustand beheben.
+
+Version 0.4.3 sichert entschlüsselte Dateidaten vor dem Android-Speicherdialog verschlüsselt im privaten App-Speicher. Bei einer Neuerstellung der Activity liest die App die Daten nach der Zielauswahl erneut ein, schreibt sie in die Zieldatei und entfernt die Zwischendatei. Scheitert das Einlesen oder Schreiben, zeigt die App einen Fehler an und protokolliert ihn, statt eine leere Datei stillschweigend als Erfolg zu behandeln. Die QR-Sammelliste selbst wird nach einer Activity-Neuerstellung noch nicht wiederhergestellt.
+
+Version 0.4.4 übernimmt den zuletzt gespeicherten vollständigen Java-Absturzbericht beim nächsten Start einmalig in die Diagnose-Datei unter Downloads. Das gilt auch für einen bereits von einer älteren Testversion gespeicherten Bericht. Oben auf jedem Bildschirm steht klein die aktuell installierte App-Version.
+
+Version 0.4.5 lässt Android Keystore den zufälligen AES-GCM-IV für die verschlüsselte Zwischendatei selbst erzeugen. Das behebt die auf dem Pixel 6 Pro beobachtete Meldung „Caller-provided IV not permitted“ nach Eingabe des richtigen Kennworts. Ein Fehler vor dem Speicherdialog bleibt nun zusätzlich in einem Dialog sichtbar.
+
+Version 0.4.6 ordnet Startseite, Verschlüsseln und Entschlüsseln kompakt ohne Scrollbereich an und entfernt den CQR2-Hinweis auf der Startseite. Die Absturzdiagnose ist dort bei den übrigen Diagnosefunktionen. Der fortlaufende Scanner kehrt zurück, sobald er genügend gültige verschlüsselte QR-Blöcke für das Archiv gelesen hat; danach öffnet sich unmittelbar die Kennworteingabe. Nach Abbruch der Kennworteingabe bleibt der manuelle Öffnen-Knopf verfügbar.
+
+Version 0.5.0 verwendet einen über Androids Ordnerauswahl dauerhaft freigegebenen Speicherordner für verschlüsselte QR-PDFs, wiederhergestellte Dateien und Diagnoseprotokolle. Beim Auswählen wird die echte Diagnose-Datei im Ordner angelegt und beschrieben; bei fehlendem Zugriff bleibt das private App-Protokoll erhalten und die Oberfläche zeigt den Fehler. Gleichnamige Ausgaben erhalten einen Zähler statt bestehende Dateien zu überschreiben. Die `.cqr`-Erstellung, das unverschlüsselte Test-PDF und die einzelne Systemkamera-Aufnahme sind aus der Oberfläche entfernt; `.cqr`-Import und der fortlaufende Scanner bleiben. Die erzeugten PDFs sind derzeit normale PDFs und beanspruchen keine PDF/A-Konformität; eine PDF/A-Version muss separat erzeugt und mit einem Validator geprüft werden.
+
+Version 0.5.1 beginnt jeden PDF-/Bildimport mit einer neuen QR-Sammelliste. Ein zuvor vollständig gescanntes Archiv kann dadurch die neu erkannten Codes nicht mehr stillschweigend übergehen. Die Kennworteingabe startet erst nach dem Einlesen der importierten Codes. Der separate `.cqr`-Import wurde aus der Oberfläche entfernt. Diese Änderung wurde ohne Hardwaregerät geprüft.
