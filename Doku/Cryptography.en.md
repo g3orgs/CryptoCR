@@ -2,7 +2,7 @@
 
 [Deutsch](Kryptografie.md) · **English**
 
-Android app **0.8.1** exports **CQR2**. Anyone can view or print the PDF. The QR codes carry the encrypted contents and original filename. You need the password to recover the file.
+**CryptoQR 0.8.1** creates archives in the **CQR2** format. Anyone can view or print the PDF. The QR codes carry the encrypted contents and original filename. You need the password to recover the file.
 
 ## Encryption
 

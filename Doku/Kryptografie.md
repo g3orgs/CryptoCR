@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](Cryptography.en.md)
 
-Android-App **0.8.1**, Exportformat **CQR2**. Du kannst das PDF ohne Kennwort ansehen und drucken. In den QR-Codes stecken der verschlüsselte Dateiinhalt und der verschlüsselte Originaldateiname. Erst das Kennwort macht die Datei wieder lesbar.
+**CryptoQR 0.8.1** erstellt Archive im Format **CQR2**. Du kannst das PDF ohne Kennwort ansehen und drucken. In den QR-Codes stecken der verschlüsselte Dateiinhalt und der verschlüsselte Originaldateiname. Erst das Kennwort macht die Datei wieder lesbar.
 
 ## Verschlüsseln
 

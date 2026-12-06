@@ -1,4 +1,4 @@
-# Licenses in CryptoQR for Android
+# CryptoQR licenses
 
 [Deutsch](Lizenzen.md) · **English**
 

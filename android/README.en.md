@@ -1,8 +1,8 @@
-# Build and test CryptoQR for Android
+# Build and test CryptoQR
 
 [Deutsch](README.md) · **English**
 
-This prototype exports one file, including its original name, to a password-protected CQR2 archive carried by QR codes in a PDF. It can import encrypted CQR2 and CQR1 codes from the camera, PDFs and images. Old CQD1 plaintext test frames use a separate decoder. Both PDF export and import are limited to 50 pages. The [user guide for 0.8.1](../README.en.md) describes the current app. No independent audit has been completed.
+This prototype exports one file, including its original name, to a password-protected CQR2 archive carried by QR codes in a PDF. It can import encrypted CQR2 and CQR1 codes from the camera, PDFs, images and text files containing QR frames. You can scan the codes in any order. Depending on the selected redundancy, each group can be recovered with zero, one or two codes missing. Old CQD1 plaintext test frames use a separate decoder. Both PDF export and import are limited to 50 pages. The [CryptoQR 0.8.1 user guide](../README.en.md) describes the current app. No independent audit has been completed.
 
 ## Build
 
@@ -41,7 +41,7 @@ These milestones describe earlier builds. The current controls and storage behav
 
 ## Maintain languages and documentation
 
-Add a locale to `app/src/main/res/xml/locale_config.xml` and supply the translated strings, plurals and arrays in `values-<language>`. The app and Android’s language settings use the same list. Check the print labels with the embedded font when adding a script. Keep the German and English guides in the same change when a workflow, format or release changes. Update both screenshots when the home screen changes. The GitHub documentation check validates language links, local references and release versions. From the repository root, run `python3 tests/check_documentation.py`.
+Add a locale to `app/src/main/res/xml/locale_config.xml` and supply the translated strings, plurals and arrays in `values-<language>`. The app and Android’s language settings use the same list. Check the print labels with the embedded font when adding a script. Keep the German and English guides in the same change when a workflow, format or release changes. Use `CryptoQR <version>` for the release title and both README headings. Link each versioned download to its matching release tag. Update both screenshots when the home screen changes. The GitHub documentation check validates language links, local references and release versions. From the repository root, run `python3 tests/check_documentation.py`.
 
 The **Archive integrity** GitHub check downloads the Bouncy Castle JAR declared in Gradle, verifies its SHA-256 against the value checked against the publisher’s signature, and runs the CQR1/CQR2 vectors and tampering cases. When updating this library, verify the new publisher signature and update the digest and bundled license notices. [Workflow](../.github/workflows/archive-integrity.yml)
 

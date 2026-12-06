@@ -1,4 +1,4 @@
-# Android-Prototyp
+# CryptoQR bauen und testen
 
 **Deutsch** · [English](README.en.md)
 
@@ -20,7 +20,7 @@ java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
 
 ## Frühere Teststände
 
-Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für 0.8.1](../README.md) beschreibt den aktuellen Funktionsumfang.
+Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für CryptoQR 0.8.1](../README.md) beschreibt den aktuellen Funktionsumfang.
 
 Für die frühere CQR1-Vorschau zählte `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das damalige CQD1-Demo-PDF enthielt den ausgewählten Text **im Klartext**.
 
@@ -54,7 +54,7 @@ Version 0.5.1 beginnt jeden PDF-/Bildimport mit einer neuen QR-Sammelliste. Ein 
 
 ## Sprachen und Dokumentation pflegen
 
-Für eine weitere Sprache den Eintrag in `app/src/main/res/xml/locale_config.xml` und die übersetzten Texte, Pluralformen und Listen in `values-<Sprache>` ergänzen. App und Android-Sprachauswahl lesen dieselbe Liste. Bei neuen Schriftsystemen die PDF-Beschriftung mit der eingebetteten Schrift prüfen. Bei Änderungen an Abläufen, Formaten oder Releases beide Anleitungen gemeinsam aktualisieren. Bei einer geänderten Startseite beide Screenshots erneuern. Der GitHub-Dokumentationstest prüft Sprachverweise, lokale Links und die Releaseversion. Lokal im Projektverzeichnis mit `python3 tests/check_documentation.py` ausführen.
+Für eine weitere Sprache den Eintrag in `app/src/main/res/xml/locale_config.xml` und die übersetzten Texte, Pluralformen und Listen in `values-<Sprache>` ergänzen. App und Android-Sprachauswahl lesen dieselbe Liste. Bei neuen Schriftsystemen die PDF-Beschriftung mit der eingebetteten Schrift prüfen. Bei Änderungen an Abläufen, Formaten oder Releases beide Anleitungen gemeinsam aktualisieren. Für den Release-Titel und die Überschriften der beiden Haupt-READMEs gilt `CryptoQR <Version>`. Der Downloadlink einer angegebenen Version führt zum zugehörigen Release-Tag. Bei einer geänderten Startseite beide Screenshots erneuern. Der GitHub-Dokumentationstest prüft Sprachverweise, lokale Links und die Releaseversion. Lokal im Projektverzeichnis mit `python3 tests/check_documentation.py` ausführen.
 
 Mit `bash gradlew :app:testDebugUnitTest` im Android-Verzeichnis laufen die JUnit- und Robolectric-Tests auf dem Entwicklungsrechner. Der separate Formatvergleich startet im Projektverzeichnis mit `python3 tests/check_android_vectors.py /pfad/zu/bcprov.jar /pfad/zum/jdk`.
 

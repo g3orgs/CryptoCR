@@ -1,10 +1,10 @@
-# CryptoQR für Android
+# CryptoQR 0.8.1
 
-**Deutsch** · [English](README.en.md)
+**Anleitung auf Deutsch** · [Read the guide in English](README.en.md)
 
 Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüsselt die Datei mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Später liest du das PDF ein oder scannst den Ausdruck, gibst dein Kennwort ein und erhältst deine Datei zurück. Das funktioniert offline.
 
-**[APK für Android herunterladen](https://github.com/g3orgs/CryptoCR/releases/latest)** · Ab Android 8.0. Öffne im Release unter **Assets** die Datei mit der Endung `.apk`. Version 0.8.1 ist ein signierter Debug-Build zum Ausprobieren. Im Release findest du auch die SHA-256-Prüfsumme der APK.
+**[CryptoQR 0.8.1 herunterladen](https://github.com/g3orgs/CryptoCR/releases/tag/v0.8.1)** · Ab Android 8.0. Unter **Assets** findest du die signierte Test-APK (`.apk`) und ihre SHA-256-Prüfsumme (`.sha256`).
 
 <img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.8.1 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
 
@@ -18,7 +18,7 @@ Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüss
 
 ## Sprache und Speicherort
 
-Unter dem Zahnrad auf der Startseite kannst du die Sprache zwischen Deutsch und Englisch wechseln. Die Auswahl gilt auch für neue PDFs. Dort siehst und änderst du denselben Speicherordner, den du beim ersten Speichern gewählt hast. Hier landen QR-PDFs, wiederhergestellte Dateien, die Demo und exportierte Diagnosen. Ab Android 11 sperrt Android die Freigabe des gesamten Download-Ordners über die Ordnerauswahl. Ein Unterordner wie `Download/CryptoQR` ist dafür geeignet. [Android-Ordnerfreigaben](https://developer.android.com/training/data-storage/shared/documents-files#access-restrictions)
+Unter **Einstellungen → Sprache** kannst du Deutsch oder Englisch wählen. Bei **Systemsprache** verwendet CryptoQR die erste unterstützte Sprache deines Geräts. Ist keine dabei, erscheint die App auf Deutsch. Die Auswahl gilt auch für neue PDFs. Dort siehst und änderst du denselben Speicherordner, den du beim ersten Speichern gewählt hast. Hier landen QR-PDFs, wiederhergestellte Dateien, die Demo und exportierte Diagnosen. Ab Android 11 sperrt Android die Freigabe des gesamten Download-Ordners über die Ordnerauswahl. Ein Unterordner wie `Download/CryptoQR` ist dafür geeignet. [Android-Ordnerfreigaben](https://developer.android.com/training/data-storage/shared/documents-files#access-restrictions)
 
 ## Auf Papier sichern
 
@@ -37,11 +37,16 @@ Die Quelldatei und die wiederhergestellte Datei liegen weiterhin lesbar in ihrem
 
 ## Dokumentation und Quellcode
 
-- [Wie Verschlüsselung und Wiederherstellung funktionieren](Doku/Kryptografie.md) – beide Abläufe als Diagramme und die einzelnen Schritte im Code.
+| Deutsch | English |
+| --- | --- |
+| [Verschlüsselung und Wiederherstellung](Doku/Kryptografie.md) | [Encryption and recovery](Doku/Cryptography.en.md) |
+| [Lizenzen und Drittkomponenten](Doku/Lizenzen.md) | [Licenses and third-party components](Doku/Licenses.en.md) |
+| [App bauen und testen](android/README.md) | [Build and test the app](android/README.en.md) |
+
 - [Aktuelles Archivformat CQR2](KRYPTOFORMAT-v2.md) und [Aufteilung in QR-Codes](QR-FORMAT-v2.md).
 - [Vorgängerformat CQR1](KRYPTOFORMAT-v1.md), [CQR1-QR-Codes](QR-FORMAT-v1.md) und [historischer Klartext-Demotest CQD1](DEMO-CQD1.md).
 - [Öffentliche Testvektoren für CQR2](vectors/cqr2-v1.json) und [CQR1](vectors/cqr1-v1.json).
-- [Android-App selbst bauen](android/README.md) und [ursprünglicher Gesamtentwurf](FORMAT-ENTWURF.md).
+- [Ursprünglicher Gesamtentwurf](FORMAT-ENTWURF.md).
 
 ## Lizenz
 
