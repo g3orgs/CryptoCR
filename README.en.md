@@ -1,10 +1,23 @@
-# CryptoQR 0.8.1
+# CryptoQR 0.9.0
 
 [Anleitung auf Deutsch](README.md) · **English guide**
 
-CryptoQR backs up a small file on paper. It encrypts the file with your password and creates an A4 PDF of QR codes. To get the file back, open the PDF or scan the printout, then enter your password. Both steps work offline.
+CryptoQR backs up text or a small file on paper. It encrypts the content with your password and creates an A4 PDF of QR codes. To recover it, open the PDF or scan the codes in the app. Both steps work offline.
 
-**[Download CryptoQR 0.8.1](https://github.com/g3orgs/CryptoCR/releases/tag/v0.8.1)** · Requires Android 8.0 or later. Under **Assets**, download the signed debug build (`.apk`) and its SHA-256 checksum (`.sha256`).
+**[Download the 0.9.0 test release](https://github.com/g3orgs/CryptoCR/releases/tag/v0.9.0)** · Requires Android 8.0 or later. Under **Assets**, download the signed debug build (`.apk`) and its SHA-256 checksum (`.sha256`).
+
+## Scan a demo message from your screen
+
+In **CryptoQR 0.9.0 or later**, open **Decrypt → Scan QR codes with the camera**. Scan this code. The password prompt opens automatically. The public **demo password** is `Hallo-CryptoQR`.
+
+<img src="Doku/demo/CryptoQR-Demo.png" width="420" alt="Scannable encrypted CryptoQR demo message">
+
+If you are reading on the same phone, [download the demo PDF](Doku/demo/CryptoQR-Demo.pdf) and open it with **Choose a PDF or images**. Enter the password to see this German message in the editor:
+
+> Hallo von CryptoQR!<br>
+> Du hast diesen Text aus einem QR-Code entschlüsselt.
+
+To encrypt your own message, open **Encrypt** and type or paste the text in the editor. After decryption you can edit, copy or export the result as a text file. If you select a file as the source, CryptoQR restores it as a file.
 
 <img src="design/CryptoQR-Home-Dark.en.png" width="300" alt="CryptoQR 0.8.1 in dark mode, with Encrypt, Decrypt, theme and settings controls">
 

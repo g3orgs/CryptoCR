@@ -7,7 +7,7 @@
     <string name="theme_dark">Dunkles Design aktivieren</string>
     <string name="settings">Einstellungen</string>
     <string name="encrypt">Verschlüsseln</string>
-    <string name="encrypt_summary">Datei und Druckseiten vorbereiten</string>
+    <string name="encrypt_summary">Text oder Datei für den Druck vorbereiten</string>
     <string name="decrypt">Entschlüsseln</string>
     <string name="decrypt_summary">QR-Codes scannen oder Datei laden</string>
     <string name="folder_choose">Speicherordner wählen</string>
@@ -114,4 +114,18 @@
         <item quantity="one">%d neuer Code</item>
         <item quantity="other">%d neue Codes</item>
     </plurals>
+    <string name="text_input">Text eingeben</string>
+    <string name="text_use">Übernehmen</string>
+    <string name="text_hint">Text schreiben oder einfügen</string>
+    <string name="text_empty">Gib zuerst Text ein.</string>
+    <string name="text_source">Eingegebener Text</string>
+    <string name="text_result">Entschlüsselter Text</string>
+    <string name="text_copy">Kopieren</string>
+    <string name="text_copied">Text kopiert</string>
+    <string name="text_export">Als TXT exportieren</string>
+    <string name="text_verified">Text entschlüsselt und geprüft.</string>
+    <string name="text_exported">Text gespeichert unter\n%1$s</string>
+    <string name="text_pdf_saved">Text verschlüsselt. PDF gespeichert unter\n%1$s</string>
+    <string name="plaintext_saving">Datei wird gespeichert …</string>
+    <string name="text_rescan">Lies die QR-Codes erneut ein, um den Inhalt wiederherzustellen.</string>
 </resources>

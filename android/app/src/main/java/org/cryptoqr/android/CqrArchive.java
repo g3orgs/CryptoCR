@@ -108,8 +108,13 @@ final class CqrArchive {
 
     static final class RestoredFile {
         final byte[] bytes;
-        final String name; // null for legacy CQR1, which never stored a name.
-        RestoredFile(byte[] bytes, String name) { this.bytes = bytes; this.name = name; }
+        final String name; // null for pasted text and legacy CQR1.
+        final boolean isText;
+        RestoredFile(byte[] bytes, String name, boolean isText) {
+            this.bytes = bytes;
+            this.name = name;
+            this.isText = isText;
+        }
     }
 
     static byte[] encrypt(byte[] input, char[] password) throws Exception {
@@ -127,24 +132,38 @@ final class CqrArchive {
     }
 
     static byte[] encryptNamed(byte[] input, String fileName, Password password) throws Exception {
+        return encryptCqr2(input, encodeName(fileName), password);
+    }
+
+    static byte[] encryptText(byte[] utf8, Password password) throws Exception {
+        if (utf8.length > MAX_INPUT) throw new IllegalArgumentException("Text zu groß");
+        requireUtf8(utf8);
+        return encryptCqr2(utf8, new byte[0], password);
+    }
+
+    private static void requireUtf8(byte[] utf8) throws CharacterCodingException {
+        CharBuffer checked = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(utf8));
+        if (checked.hasArray()) Arrays.fill(checked.array(), '\0');
+    }
+
+    private static byte[] encryptCqr2(byte[] input, byte[] name, Password password) throws Exception {
         byte[] salt = new byte[SALT_BYTES];
         byte[] nonce = new byte[NONCE_BYTES];
         RANDOM.nextBytes(salt);
         RANDOM.nextBytes(nonce);
-        return encryptNamedWithValues(input, fileName, password, salt, nonce);
+        return encryptCqr2WithValues(input, name, password, salt, nonce);
     }
 
     /** Fixed values are permitted only for CQR2 interoperability tests. */
     static byte[] encryptNamedWithValues(byte[] input, String fileName, char[] password,
                                          byte[] salt, byte[] nonce) throws Exception {
         try (Password owned = Password.fromChars(password)) {
-            return encryptNamedWithValues(input, fileName, owned, salt, nonce);
+            return encryptCqr2WithValues(input, encodeName(fileName), owned, salt, nonce);
         }
     }
 
-    private static byte[] encryptNamedWithValues(byte[] input, String fileName, Password password,
+    private static byte[] encryptCqr2WithValues(byte[] input, byte[] name, Password password,
                                                 byte[] salt, byte[] nonce) throws Exception {
-        byte[] name = encodeName(fileName);
         try {
             return encryptVersion(input, password, salt, nonce, 2, name);
         } finally {
@@ -249,20 +268,32 @@ final class CqrArchive {
             if (formatVersion == 2) {
                 if (plaintext.length < 18) throw new IllegalArgumentException("CQR2-Dateiname fehlt");
                 int nameLength = ((plaintext[8] & 255) << 8) | (plaintext[9] & 255);
-                if (nameLength < 1 || nameLength > 255 || 10 + nameLength + 8 > plaintext.length) {
+                if (nameLength > 255 || 10 + nameLength + 8 > plaintext.length) {
                     throw new IllegalArgumentException("CQR2-Dateiname beschädigt");
                 }
-                try {
-                    name = StandardCharsets.UTF_8.newDecoder()
-                            .decode(ByteBuffer.wrap(plaintext, 10, nameLength)).toString();
-                } catch (CharacterCodingException error) {
-                    throw new IllegalArgumentException("CQR2-Dateiname ungültig", error);
+                if (nameLength > 0) {
+                    try {
+                        name = StandardCharsets.UTF_8.newDecoder()
+                                .decode(ByteBuffer.wrap(plaintext, 10, nameLength)).toString();
+                    } catch (CharacterCodingException error) {
+                        throw new IllegalArgumentException("CQR2-Dateiname ungültig", error);
+                    }
+                    validateName(name);
                 }
-                validateName(name);
                 payloadOffset = 10 + nameLength;
             }
-            return new RestoredFile(decompress(plaintext, payloadOffset,
-                    plaintext.length - payloadOffset, (int) originalLength), name);
+            byte[] data = decompress(plaintext, payloadOffset,
+                    plaintext.length - payloadOffset, (int) originalLength);
+            boolean isText = formatVersion == 2 && name == null;
+            if (isText) {
+                try {
+                    requireUtf8(data);
+                } catch (CharacterCodingException error) {
+                    Arrays.fill(data, (byte) 0);
+                    throw new IllegalArgumentException("Ungültiger UTF-8-Text", error);
+                }
+            }
+            return new RestoredFile(data, name, isText);
         } finally {
             Arrays.fill(plaintext, (byte) 0);
         }

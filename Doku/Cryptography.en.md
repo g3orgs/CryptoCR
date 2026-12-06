@@ -2,13 +2,13 @@
 
 [Deutsch](Kryptografie.md) · **English**
 
-**CryptoQR 0.8.1** creates archives in the **CQR2** format. Anyone can view or print the PDF. The QR codes carry the encrypted contents and original filename. You need the password to recover the file.
+**CryptoQR 0.9.0** creates archives in the **CQR2** format. Anyone can view or print the PDF. CryptoQR encrypts the content and the distinction between a selected file and text entered in the editor. For files it also encrypts the original name. After you enter the password, a saved text opens in an editor where you can edit, copy or export it.
 
 ## Encryption
 
 ```mermaid
 flowchart TD
-    A["Select file and original filename"] --> B["Compress the file contents with zlib"]
+    A["Select a file or enter text"] --> B["Compress the contents with zlib"]
     B --> C["Combine original size, filename and compressed bytes"]
     P["Enter and confirm password"] --> N["Unicode NFC, then UTF-8"]
     R["Android SecureRandom"] --> S["16 random bytes for the salt"]
@@ -38,7 +38,7 @@ The second value, the **nonce**, is used by AES-GCM for this encryption. It is a
 | --- | --- |
 | Randomness at export | Two calls to `SecureRandom.nextBytes` fill a 16-byte salt and a 12-byte nonce. The app supplies no seed of its own. Both values are stored verbatim in the header. |
 | Argon2id | Password `P` is the NFC-normalized input encoded in UTF-8. Salt `S` is header bytes 20–35. Version `0x13`, total memory `m=65536 KiB`, passes `t=3`, parallelism `p=4`, output 32 bytes. The optional secret and associated-data inputs are empty. The output is used directly as the AES key. |
-| AES-256-GCM | Android receives `AES/GCM/NoPadding`, the 32-byte key, the 12-byte nonce from header bytes 36–47 and a 128-bit tag length. `updateAAD` takes the original 48 header bytes, including salt and nonce. The encrypted payload contains the original size and zlib/DEFLATE data compressed at level 6. CQR2 inserts the filename length and original filename before the zlib stream. |
+| AES-256-GCM | Android receives `AES/GCM/NoPadding`, the 32-byte key, the 12-byte nonce from header bytes 36–47 and a 128-bit tag length. `updateAAD` takes the original 48 header bytes, including salt and nonce. The encrypted payload contains the original size and zlib/DEFLATE data compressed at level 6. CQR2 inserts a filename length and, for files, the original filename before the zlib stream. A zero length identifies UTF-8 text entered directly. |
 | Output and verification | On export, `doFinal` returns the ciphertext with its 16-byte tag appended. The public header precedes them in the archive. On import, `doFinal` takes the ciphertext **including the tag**. Android returns plaintext only after successful verification. |
 
 The three passes apply to key derivation. The app uses the Argon2id profile for memory-constrained systems in RFC 9106. You can reproduce the inputs from the published examples. In the CQR2 `unicode_text` vector, the salt is `606162636465666768696a6b6c6d6e6f` in hex, the nonce is `707172737475767778797a7b`, and the final 16 archive bytes contain the tag `a979ea3cb78a669dd13955b345f5397a`. These fixed values are for testing only. [RFC 9106, section 4](https://www.rfc-editor.org/rfc/rfc9106.html#section-4) · [Complete test archive](../vectors/cqr2-v1.json) · [Independent Python calculation](../tests/cqr2_vectors.py)
@@ -68,13 +68,13 @@ flowchart TD
     G --> H{"Does AES-GCM authenticate nonce, header and payload against the tag?"}
     H -->|"No"| I["Stop before creating an output file"]
     H -->|"Yes"| J["Validate filename, decompress and check length"]
-    J -->|"Valid"| K["Save original bytes to the chosen folder"]
+    J -->|"Valid"| K["Save the file to the chosen folder or display the text"]
     J -->|"Invalid"| I
 ```
 
 The count of recognised codes says how much was read. CryptoQR first compares the reconstructed bytes with the short archive identifier, then checks the format and crypto parameters. AES-GCM checks the encrypted data and header using the derived key. An authentication failure can mean that the password differs or that the archive has changed, including its salt, nonce or tag. CryptoQR reports both possibilities. An invalid header can be detected earlier. Anyone who knows the password can create a valid archive. There is no digital signature identifying its author. [Android authentication failure](https://developer.android.com/reference/javax/crypto/AEADBadTagException)
 
-After authentication, CryptoQR checks the filename for valid UTF-8, length and forbidden characters such as path separators. The zlib stream must be complete and expand to exactly the original length. The app creates the output file only after these checks pass. If a name is taken, it adds a counter, for example `demo (1).txt`. Older CQR1 archives have no original filename, so the app chooses a fallback. [Reconstruction](../android/app/src/main/java/org/cryptoqr/android/CqrCollector.java) · [Decryption](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java) · [Output folder](../android/app/src/main/java/org/cryptoqr/android/OutputFolder.java)
+After authentication, CryptoQR checks the filename for valid UTF-8, length and forbidden characters such as path separators. The zlib stream must be complete and expand to exactly the original length. For file archives, the app creates the output file after these checks pass. For text entered directly, it validates UTF-8 and displays the text. If a name is taken, it adds a counter, for example `demo (1).txt`. Older CQR1 archives have no original filename, so the app chooses a fallback. [Reconstruction](../android/app/src/main/java/org/cryptoqr/android/CqrCollector.java) · [Decryption](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java) · [Output folder](../android/app/src/main/java/org/cryptoqr/android/OutputFolder.java)
 
 ### Which errors can the app distinguish?
 
@@ -103,7 +103,7 @@ CryptoQR overwrites the UTF-8 password buffer after deriving the key, on cancell
 | Source file or output folder | The source file stays where it was. The restored file is readable by anyone who can access that folder. |
 | Unlocked or compromised device | Password, key and plaintext exist in memory during processing. The app clears its working arrays. Android, Java and library internals can retain copies. |
 
-**Data flow.** Processing takes place on the device. The 0.8.1 APK requests camera access and has no internet permission. An Android document provider can have its own access to the files. A cloud folder, for example, can synchronize the restored plaintext. [Android manifest](../android/app/src/main/AndroidManifest.xml)
+**Data flow.** Processing takes place on the device. The 0.9.0 APK requests camera access and has no internet permission. An Android document provider can have its own access to the files. A cloud folder, for example, can synchronize the restored plaintext. [Android manifest](../android/app/src/main/AndroidManifest.xml)
 
 **Diagnostics.** A private app log is mirrored as text when the output folder is writable. It records app/device versions, permissions, processing steps and original/compressed byte counts. Saved Java crash reports may include system or provider messages. Read a report before using the share action in settings. [Diagnostic log](../android/app/src/main/java/org/cryptoqr/android/DiagnosticLog.java) · [Crash reports](../android/app/src/main/java/org/cryptoqr/android/CrashRecorder.java)
 

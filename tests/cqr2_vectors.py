@@ -25,6 +25,10 @@ CASES = [
          password="CQR2 BINARY TEST ONLY",
          salt=bytes.fromhex("808182838485868788898a8b8c8d8e8f"),
          nonce=bytes.fromhex("909192939495969798999a9b")),
+    dict(name="pasted_text", file_name="",
+         data="Grüße 🔒\r\nCafe\u0301\n".encode(), password="CQR2 TEXT TEST ONLY",
+         salt=bytes.fromhex("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"),
+         nonce=bytes.fromhex("b0b1b2b3b4b5b6b7b8b9babb")),
 ]
 
 
@@ -36,7 +40,9 @@ def key(password, salt):
 
 def encode(case):
     name = case["file_name"].encode("utf-8")
-    assert 1 <= len(name) <= 255
+    assert len(name) <= 255
+    if not name:
+        case["data"].decode("utf-8", errors="strict")
     compressed = zlib.compress(case["data"])
     clear = struct.pack(">QH", len(case["data"]), len(name)) + name + compressed
     header = (b"CQR2" + bytes((2, 1, 1, 1)) + struct.pack(">III", 65536, 3, 4)
@@ -57,12 +63,14 @@ def decode(archive, password):
     clear = AESGCM(key(password, header[20:36])).decrypt(
         header[36:48], archive[48:], header)
     source_length, name_length = struct.unpack(">QH", clear[:10])
-    assert 1 <= name_length <= 255
+    assert name_length <= 255
     file_name = clear[10:10 + name_length].decode("utf-8", errors="strict")
     inflater = zlib.decompressobj()
     data = inflater.decompress(clear[10 + name_length:]) + inflater.flush()
     assert inflater.eof and not inflater.unused_data and not inflater.unconsumed_tail
     assert len(data) == source_length
+    if not file_name:
+        data.decode("utf-8", errors="strict")
     return file_name, data
 
 

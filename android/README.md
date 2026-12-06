@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](README.en.md)
 
-**Nicht produktiver CQR2-Teststand:** Die App kann eine beliebige Datei bytegenau einschließlich Originaldateiname in ein verschlüsseltes QR-PDF exportieren. Beim Import setzt sie CQR2- oder ältere CQR1-Blöcke aus Kamera, PDF, Bildern oder QR-Texten zusammen und speichert die entschlüsselte Originaldatei im gewählten Ordner. Die Reihenfolge der Codes ist beliebig; pro Gruppe können je nach Reserveprofil null, ein oder zwei Codes fehlen. Der ältere unverschlüsselte CQD1-Demotest bleibt separat. Der PDF-Export und -Import sind auf 50 Seiten begrenzt. **Die Implementierung wurde noch nicht unabhängig sicherheitsgeprüft; keine echten Geheimnisse als einziges Backup damit aufbewahren.**
+**Nicht produktiver CQR2-Teststand:** Die App kann eine beliebige Datei bytegenau einschließlich Originaldateiname in ein verschlüsseltes QR-PDF exportieren. Beim Import setzt sie CQR2- oder ältere CQR1-Blöcke aus Kamera, PDF, Bildern oder QR-Texten zusammen und speichert die entschlüsselte Originaldatei im gewählten Ordner. Direkt eingegebener oder eingefügter Text öffnet sich beim Entschlüsseln in einem Textfenster. Dort kannst du ihn bearbeiten, kopieren oder als Textdatei exportieren. Die Reihenfolge der Codes ist beliebig; pro Gruppe können je nach Reserveprofil null, ein oder zwei Codes fehlen. Der ältere unverschlüsselte CQD1-Demotest bleibt separat. Der PDF-Export und -Import sind auf 50 Seiten begrenzt. **Die Implementierung wurde noch nicht unabhängig sicherheitsgeprüft; keine echten Geheimnisse als einziges Backup damit aufbewahren.**
 
 ## Bauen
 
@@ -20,7 +20,7 @@ java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
 
 ## Frühere Teststände
 
-Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für CryptoQR 0.8.1](../README.md) beschreibt den aktuellen Funktionsumfang.
+Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für CryptoQR 0.9.0](../README.md) beschreibt den aktuellen Funktionsumfang.
 
 Für die frühere CQR1-Vorschau zählte `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das damalige CQD1-Demo-PDF enthielt den ausgewählten Text **im Klartext**.
 

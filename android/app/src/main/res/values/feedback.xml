@@ -2,8 +2,8 @@
 <resources>
     <string name="feedback_encrypt_password">QR-PDF verschlüsseln</string>
     <string name="feedback_decrypt_password">QR-Archiv entschlüsseln</string>
-    <string name="feedback_encrypting">Datei wird verschlüsselt und als QR-PDF gespeichert …</string>
-    <string name="feedback_decrypting">Archiv wird geprüft, entschlüsselt und gespeichert …</string>
+    <string name="feedback_encrypting">Inhalt wird verschlüsselt und als QR-PDF gespeichert …</string>
+    <string name="feedback_decrypting">Archiv wird geprüft und entschlüsselt …</string>
     <string name="feedback_encrypted">Datei verschlüsselt. PDF gespeichert unter\n%1$s\nBewahre dein Kennwort auf. Ohne das Kennwort kannst du die Datei nicht entschlüsseln.</string>
     <string name="feedback_decrypted">AES-GCM-Prüfwert bestätigt. Datei entschlüsselt und gespeichert unter\n%1$s</string>
     <string name="feedback_interrupted">Vorgang unterbrochen. Prüfe den Speicherordner, bevor du es erneut versuchst.</string>

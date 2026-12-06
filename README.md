@@ -1,10 +1,23 @@
-# CryptoQR 0.8.1
+# CryptoQR 0.9.0
 
 **Anleitung auf Deutsch** · [Read the guide in English](README.en.md)
 
-Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüsselt die Datei mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Später liest du das PDF ein oder scannst den Ausdruck, gibst dein Kennwort ein und erhältst deine Datei zurück. Das funktioniert offline.
+Mit CryptoQR kannst du einen Text oder eine kleine Datei auf Papier sichern. Die App verschlüsselt den Inhalt mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Zur Wiederherstellung scannst du die Codes oder öffnest das PDF in der App. Das funktioniert offline.
 
-**[CryptoQR 0.8.1 herunterladen](https://github.com/g3orgs/CryptoCR/releases/tag/v0.8.1)** · Ab Android 8.0. Unter **Assets** findest du die signierte Test-APK (`.apk`) und ihre SHA-256-Prüfsumme (`.sha256`).
+**[Testversion 0.9.0 herunterladen](https://github.com/g3orgs/CryptoCR/releases/tag/v0.9.0)** · Ab Android 8.0. Unter **Assets** findest du die signierte Test-APK (`.apk`) und ihre SHA-256-Prüfsumme (`.sha256`).
+
+## Demotext direkt vom Bildschirm scannen
+
+Öffne in **CryptoQR ab 0.9.0** die Ansicht **Entschlüsseln → QR-Codes fortlaufend scannen**. Scanne diesen Code. Die Kennwortabfrage öffnet sich automatisch. Das öffentliche **Demo-Kennwort** lautet `Hallo-CryptoQR`.
+
+<img src="Doku/demo/CryptoQR-Demo.png" width="420" alt="Scanbarer verschlüsselter CryptoQR-Demotext">
+
+Auf demselben Handy kannst du das [Demo-PDF herunterladen](Doku/demo/CryptoQR-Demo.pdf) und über **PDF oder Bilder wählen** öffnen. Nach Eingabe des Kennworts erscheint im Texteditor:
+
+> Hallo von CryptoQR!<br>
+> Du hast diesen Text aus einem QR-Code entschlüsselt.
+
+Für eigenen Text öffnest du **Verschlüsseln** und gibst den Text im Editor ein oder fügst ihn aus der Zwischenablage ein. Bei der Wiederherstellung kannst du ihn bearbeiten, kopieren oder als Textdatei exportieren. Eine als Datei gewählte Quelle erhältst du wieder als Datei.
 
 <img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.8.1 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
 

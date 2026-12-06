@@ -2,8 +2,8 @@
 <resources>
     <string name="feedback_encrypt_password">Encrypt QR PDF</string>
     <string name="feedback_decrypt_password">Decrypt QR archive</string>
-    <string name="feedback_encrypting">Encrypting the file and saving the QR PDF …</string>
-    <string name="feedback_decrypting">Verifying, decrypting and saving the file …</string>
+    <string name="feedback_encrypting">Encrypting the content and saving the QR PDF …</string>
+    <string name="feedback_decrypting">Verifying and decrypting the archive …</string>
     <string name="feedback_encrypted">File encrypted. PDF saved to\n%1$s\nKeep your password safe. You need it to decrypt this file.</string>
     <string name="feedback_decrypted">AES-GCM authentication tag verified. File decrypted and saved to\n%1$s</string>
     <string name="feedback_interrupted">Operation interrupted. Check the output folder before trying again.</string>

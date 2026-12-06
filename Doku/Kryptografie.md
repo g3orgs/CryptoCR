@@ -2,13 +2,13 @@
 
 **Deutsch** · [English](Cryptography.en.md)
 
-**CryptoQR 0.8.1** erstellt Archive im Format **CQR2**. Du kannst das PDF ohne Kennwort ansehen und drucken. In den QR-Codes stecken der verschlüsselte Dateiinhalt und der verschlüsselte Originaldateiname. Erst das Kennwort macht die Datei wieder lesbar.
+**CryptoQR 0.9.0** erstellt Archive im Format **CQR2**. Du kannst das PDF ohne Kennwort ansehen und drucken. CryptoQR verschlüsselt sowohl den Inhalt als auch die Angabe, ob du eine Datei ausgewählt oder Text in den Editor eingegeben hast. Bei Dateien schützt es zusätzlich den Originalnamen. Nach Eingabe des Kennworts öffnet sich ein gesicherter Text in einem Editor zum Bearbeiten, Kopieren oder Exportieren.
 
 ## Verschlüsseln
 
 ```mermaid
 flowchart TD
-    A["Datei und Originaldateiname auswählen"] --> B["Dateiinhalt mit zlib komprimieren"]
+    A["Datei auswählen oder Text eingeben"] --> B["Inhalt mit zlib komprimieren"]
     B --> C["Originalgröße, Dateiname und komprimierte Bytes zusammenfügen"]
     P["Kennwort eingeben und bestätigen"] --> N["Unicode-NFC und UTF-8"]
     R["Androids SecureRandom"] --> S["16 zufällige Bytes als Salt"]
@@ -38,7 +38,7 @@ Die **Nonce** ist der zweite Zufallswert. AES-GCM verwendet sie für diesen Vers
 | --- | --- |
 | Zufall beim Export | Zwei Aufrufe von `SecureRandom.nextBytes` füllen 16 Byte Salt und 12 Byte Nonce. Die App setzt keinen eigenen Startwert. Beide Werte werden unverändert im Kopf gespeichert. |
 | Argon2id | Passwort `P` = UTF-8 der NFC-normalisierten Eingabe. Salt `S` = Kopfbytes 20–35. Version `0x13`, Speicher `m=65536 KiB` insgesamt, Durchläufe `t=3`, Parallelität `p=4`, Ausgabelänge 32 Byte. Optionale Eingaben „Secret“ und „Associated Data“ bleiben leer. Die Ausgabe ist direkt der AES-Schlüssel. |
-| AES-256-GCM | Android erhält `AES/GCM/NoPadding`, den 32-Byte-Schlüssel, die 12-Byte-Nonce aus Kopfbytes 36–47 und eine Taglänge von 128 Bit. `updateAAD` erhält die originalen 48 Kopfbytes einschließlich Salt und Nonce. Verschlüsselt werden Originalgröße und die mit zlib/DEFLATE auf Stufe 6 komprimierten Daten. CQR2 fügt vor den zlib-Daten Namenslänge und Originalnamen ein. |
+| AES-256-GCM | Android erhält `AES/GCM/NoPadding`, den 32-Byte-Schlüssel, die 12-Byte-Nonce aus Kopfbytes 36–47 und eine Taglänge von 128 Bit. `updateAAD` erhält die originalen 48 Kopfbytes einschließlich Salt und Nonce. Verschlüsselt werden Originalgröße und die mit zlib/DEFLATE auf Stufe 6 komprimierten Daten. CQR2 fügt vor den zlib-Daten die Namenslänge und bei Dateien den Originalnamen ein. Die Namenslänge null kennzeichnet direkt eingegebenen UTF-8-Text. |
 | Ausgabe und Prüfung | Beim Export liefert `doFinal` den Geheimtext mit angehängtem 16-Byte-Tag. Im Archiv steht davor der öffentliche Kopf. Beim Import bekommt `doFinal` den Geheimtext **einschließlich Tag**. Android gibt den Klartext erst bei erfolgreicher Prüfung zurück. |
 
 Die drei Durchläufe betreffen die Schlüsselableitung. Die App verwendet das Argon2id-Profil für speicherbegrenzte Systeme aus RFC 9106. An den veröffentlichten Beispielen kannst du die Ableitung und die Verschlüsselung bytegenau nachrechnen. Im CQR2-Testfall `unicode_text` hat der Salt den Hexwert `606162636465666768696a6b6c6d6e6f`, die Nonce den Wert `707172737475767778797a7b`. Die letzten 16 Archivbytes enthalten den Tag `a979ea3cb78a669dd13955b345f5397a`. Diese festen Werte dienen ausschließlich den Tests. [RFC 9106, Abschnitt 4](https://www.rfc-editor.org/rfc/rfc9106.html#section-4) · [Testvektor mit allen Archivbytes](../vectors/cqr2-v1.json) · [Unabhängige Berechnung in Python](../tests/cqr2_vectors.py)
@@ -68,13 +68,13 @@ flowchart TD
     G --> H{"AES-GCM-Prüfung mit Nonce, Kopf und Tag erfolgreich?"}
     H -->|"Nein"| I["Abbruch vor dem Anlegen der Ausgabedatei"]
     H -->|"Ja"| J["Dateiname prüfen, Inhalt entpacken und Länge prüfen"]
-    J -->|"Gültig"| K["Originalbytes im gewählten Ordner speichern"]
+    J -->|"Gültig"| K["Datei im gewählten Ordner speichern oder Text anzeigen"]
     J -->|"Ungültig"| I
 ```
 
 Die Anzahl erkannter QR-Codes sagt zunächst nur etwas über den Transport. Die App prüft die rekonstruierten Archivbytes mit der kurzen Archivkennung. Anschließend akzeptiert sie nur unterstützte Format- und Kryptoparameter. Der GCM-Tag prüft mit dem abgeleiteten Schlüssel, ob verschlüsselte Daten und Archivkopf zusammenpassen. Schlägt die Tag-Prüfung fehl, kann CryptoQR die Ursache nicht unterscheiden. Möglich sind ein anderes Kennwort oder veränderte Archivbytes, einschließlich Salt, Nonce oder Tag. Die Fehlermeldung im Entschlüsselungsbildschirm nennt beide Möglichkeiten. Ein bereits erkennbar ungültiger Archivkopf wird früher abgelehnt. [Android zu AEADBadTagException](https://developer.android.com/reference/javax/crypto/AEADBadTagException) Eine Person mit Kenntnis des Kennworts kann selbst ein gültiges Archiv erzeugen. Das Format enthält keine digitale Signatur für die Identität des Erstellers.
 
-Nach erfolgreicher Entschlüsselung prüft die App den Dateinamen auf gültiges UTF-8, zulässige Länge und unter anderem Pfadtrennzeichen. Der zlib-Datenstrom muss vollständig sein und genau die angegebene Anzahl Originalbytes ergeben. Erst danach legt die App die Zieldatei an. Ist der Name vergeben, erhält die neue Datei einen Zähler, etwa `demo (1).txt`. Bei alten CQR1-Archiven fehlt der Originaldateiname, deshalb wählt die App einen Ersatznamen. [Rekonstruktion](../android/app/src/main/java/org/cryptoqr/android/CqrCollector.java) · [Entschlüsselung](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java) · [Ausgabeordner](../android/app/src/main/java/org/cryptoqr/android/OutputFolder.java)
+Nach erfolgreicher Entschlüsselung prüft die App den Dateinamen auf gültiges UTF-8, zulässige Länge und unter anderem Pfadtrennzeichen. Der zlib-Datenstrom muss vollständig sein und genau die angegebene Anzahl Originalbytes ergeben. Für Dateiarchive legt die App danach die Zieldatei an. Bei direkt eingegebenem Text prüft sie UTF-8 und zeigt den Text an. Ist der Name vergeben, erhält die neue Datei einen Zähler, etwa `demo (1).txt`. Bei alten CQR1-Archiven fehlt der Originaldateiname, deshalb wählt die App einen Ersatznamen. [Rekonstruktion](../android/app/src/main/java/org/cryptoqr/android/CqrCollector.java) · [Entschlüsselung](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java) · [Ausgabeordner](../android/app/src/main/java/org/cryptoqr/android/OutputFolder.java)
 
 ### Welche Fehler kann die App unterscheiden?
 
@@ -103,7 +103,7 @@ Die App überschreibt den UTF-8-Kennwortpuffer nach der Schlüsselableitung sowi
 | Originaldatei oder Ausgabeordner | Das Anlegen des PDF lässt die Quelldatei bestehen. Die wiederhergestellte Datei liegt im gewählten Ordner im Klartext und kann dort von Berechtigten gelesen werden. |
 | Das entsperrte bzw. kompromittierte Gerät | Während der Verarbeitung befinden sich Kennwort, Schlüssel und Klartext zeitweise im Arbeitsspeicher. Die App überschreibt mehrere Arbeitsarrays. Java, Android und die verwendeten Bibliotheken können weitere Kopien anlegen. Eine vollständige Speicherlöschung ist nicht garantiert. |
 
-**Datenwege.** Die App verarbeitet die Datei auf dem Gerät. Die APK 0.8.1 fordert die Kameraberechtigung an und besitzt keine Internetberechtigung. Welche anderen Dienste Zugriff auf Dateien haben, hängt auch vom gewählten Android-Dateianbieter ab. Ein Cloud-Ordner kann beispielsweise die wiederhergestellte Klartextdatei synchronisieren. [Android-Manifest](../android/app/src/main/AndroidManifest.xml)
+**Datenwege.** Die App verarbeitet die Datei auf dem Gerät. Die APK 0.9.0 fordert die Kameraberechtigung an und besitzt keine Internetberechtigung. Welche anderen Dienste Zugriff auf Dateien haben, hängt auch vom gewählten Android-Dateianbieter ab. Ein Cloud-Ordner kann beispielsweise die wiederhergestellte Klartextdatei synchronisieren. [Android-Manifest](../android/app/src/main/AndroidManifest.xml)
 
 **Diagnose.** Im privaten App-Speicher liegt ein Protokoll. Bei beschreibbarem Ausgabeordner wird dort eine Textkopie angelegt. Protokolliert werden unter anderem Geräte- und App-Version, Berechtigungen, Arbeitsschritte sowie ursprüngliche und komprimierte Byteanzahl der geprüften Quelle. Gespeicherte Java-Absturzberichte können Fehlermeldungen des Systems oder eines Dateianbieters enthalten. Prüfe einen Bericht, bevor du ihn über „Diagnose teilen“ weitergibst. [Diagnoseprotokoll](../android/app/src/main/java/org/cryptoqr/android/DiagnosticLog.java) · [Absturzberichte](../android/app/src/main/java/org/cryptoqr/android/CrashRecorder.java)
 

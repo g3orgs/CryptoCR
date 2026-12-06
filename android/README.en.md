@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · **English**
 
-This prototype exports one file, including its original name, to a password-protected CQR2 archive carried by QR codes in a PDF. It can import encrypted CQR2 and CQR1 codes from the camera, PDFs, images and text files containing QR frames. You can scan the codes in any order. Depending on the selected redundancy, each group can be recovered with zero, one or two codes missing. Old CQD1 plaintext test frames use a separate decoder. Both PDF export and import are limited to 50 pages. The [CryptoQR 0.8.1 user guide](../README.en.md) describes the current app. No independent audit has been completed.
+This prototype exports one file, including its original name, to a password-protected CQR2 archive carried by QR codes in a PDF. It can import encrypted CQR2 and CQR1 codes from the camera, PDFs, images and text files containing QR frames. Text entered or pasted in the app opens in a text window after decryption. You can edit it, copy it or export it to a text file. You can scan the codes in any order. Depending on the selected redundancy, each group can be recovered with zero, one or two codes missing. Old CQD1 plaintext test frames use a separate decoder. Both PDF export and import are limited to 50 pages. The [CryptoQR 0.9.0 user guide](../README.en.md) describes the current app. No independent audit has been completed.
 
 ## Build
 

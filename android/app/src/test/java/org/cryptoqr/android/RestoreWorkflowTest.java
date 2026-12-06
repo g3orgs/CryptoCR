@@ -171,6 +171,62 @@ public class RestoreWorkflowTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void pastedTextOpensWithoutFolderAndExportsOnlyOnRequest() throws Exception {
+        String expected = "  Erste Zeile 🌅\r\nZweite Zeile\n";
+        String password = "test-pass";
+        byte[] archive;
+        try (CqrArchive.Password secret = CqrArchive.Password.fromNormalized(password)) {
+            archive = CqrArchive.encryptText(expected.getBytes(StandardCharsets.UTF_8), secret);
+        }
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity activity = controller.get();
+        tap(activity, R.string.encrypt);
+        tap(activity, R.string.text_input);
+        AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+        EditText field = editor.findViewById(R.id.text_editor);
+        shadowOf(Looper.getMainLooper()).idle();
+        field.setText(expected);
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        assertTrue(find(activity, activity.getString(R.string.export_button)).isEnabled());
+        tap(activity, R.string.text_input);
+        editor = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals(expected, ((EditText) editor.findViewById(R.id.text_editor)).getText().toString());
+        editor.cancel();
+        tap(activity, R.string.back);
+        tap(activity, R.string.decrypt);
+        importArchive(activity, archive);
+        submit(password);
+        awaitText(activity, activity.getString(R.string.text_verified));
+        AlertDialog result = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(result.isShowing());
+        assertNull(shadowOf(activity).getNextStartedActivityForResult());
+        assertEquals(expected, ((EditText) result.findViewById(R.id.text_editor)).getText().toString());
+        String edited = expected + "Export vom Editor";
+        ((EditText) result.findViewById(R.id.text_editor)).append("Export vom Editor");
+        shadowOf(Looper.getMainLooper()).idle();
+        result.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        assertEquals(edited, activity.getSystemService(android.content.ClipboardManager.class)
+                .getPrimaryClip().getItemAt(0).getText().toString());
+        result.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        IntentForResult folder = shadowOf(activity).getNextStartedActivityForResult();
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, folder.intent.getAction());
+
+        TestDocuments provider = new TestDocuments();
+        ProviderInfo info = new ProviderInfo();
+        info.authority = AUTHORITY;
+        info.exported = true;
+        info.grantUriPermissions = true;
+        info.readPermission = info.writePermission = Manifest.permission.MANAGE_DOCUMENTS;
+        provider.attachInfo(activity, info);
+        ShadowContentResolver.registerProviderInternal(AUTHORITY, provider);
+        activity.onActivityResult(folder.requestCode, Activity.RESULT_OK, new Intent().setData(TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+        awaitText(activity, activity.getString(R.string.text_exported, "Testordner/CryptoQR.txt"));
+        assertArrayEquals(edited.getBytes(StandardCharsets.UTF_8), provider.files.get("CryptoQR.txt").toByteArray());
+        controller.pause().stop().destroy();
+    }
+
     private static void importArchive(MainActivity activity, byte[] archive) throws Exception {
         byte[] frames = String.join("\n", CqrFrames.fromArchive(archive, 1)).getBytes(StandardCharsets.US_ASCII);
         Uri source = Uri.parse("content://org.cryptoqr.test.input/frames.txt");

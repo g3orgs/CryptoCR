@@ -9,6 +9,8 @@ public final class PageEstimatorCheck {
         require(PageEstimator.pages(2521, 8, 1) == 2, "second group starts a new page");
         require(PageEstimator.pages(2521, 12, 1) == 1, "twelve codes fit on one page");
         for (PrintGrid grid : PrintGrid.values()) {
+            require(PageEstimator.planText(358, grid, 0).dataCodes == 1, "full text frame");
+            require(PageEstimator.planText(359, grid, 0).dataCodes == 2, "text crosses frame boundary");
             // 432 total bytes including encrypted name: exactly one QR frame.
             PageEstimator.Plan single = PageEstimator.planNamed(357, 1, grid, 0);
             require(single.dataCodes == 1 && single.totalCodes == 1 && single.pages == 1,

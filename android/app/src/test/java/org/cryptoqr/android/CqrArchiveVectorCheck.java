@@ -10,7 +10,8 @@ public final class CqrArchiveVectorCheck {
         char[] password = args[1].toCharArray();
         byte[] salt = hex(args[3]);
         byte[] nonce = hex(args[4]);
-        if (!Arrays.equals(original, CqrArchive.decrypt(expected, password))) {
+        CqrArchive.RestoredFile restored = CqrArchive.decryptFile(expected, password);
+        if (restored.isText || restored.name != null || !Arrays.equals(original, restored.bytes)) {
             throw new AssertionError("Vector decryption differs");
         }
         if (!Arrays.equals(expected,

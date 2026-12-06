@@ -35,6 +35,10 @@ public final class PageEstimator {
         return estimate(zlibBytes, namedOverhead(fileNameBytes), grid.capacity, reserve);
     }
 
+    static Plan planText(long zlibBytes, PrintGrid grid, int reserve) {
+        return estimate(zlibBytes, ARCHIVE_OVERHEAD_BYTES + 2L, grid.capacity, reserve);
+    }
+
     public static long pages(long zlibBytes, int codesPerPage, int reservePerGroup) {
         return estimate(zlibBytes, ARCHIVE_OVERHEAD_BYTES, codesPerPage, reservePerGroup).pages;
     }

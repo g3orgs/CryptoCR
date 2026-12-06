@@ -1,0 +1,13 @@
+<org.cryptoqr.android.SecretTextField xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/text_editor"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="16dp"
+    android:gravity="top|start"
+    android:minLines="3"
+    android:maxLines="8"
+    android:hint="@string/text_hint"
+    android:importantForAutofill="no"
+    android:inputType="textMultiLine|textNoSuggestions"
+    android:imeOptions="flagNoPersonalizedLearning|flagNoExtractUi"
+    android:saveEnabled="false" />
