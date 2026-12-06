@@ -1,6 +1,7 @@
 """Check language pairs, relative links and release versions in the maintained guides."""
 
 import argparse
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -12,7 +13,8 @@ GUIDES = [
     ("android/README.md", "android/README.en.md"),
     ("Doku/Kryptografie.md", "Doku/Cryptography.en.md"),
 ]
-PAIRS = GUIDES + [
+LICENSE_GUIDES = ("Doku/Lizenzen.md", "Doku/Licenses.en.md")
+PAIRS = GUIDES + [LICENSE_GUIDES] + [
     (f"{stem}.md", f"{stem}.en.md")
     for stem in (
         "KRYPTOFORMAT-v1", "KRYPTOFORMAT-v2", "QR-FORMAT-v1", "QR-FORMAT-v2",
@@ -48,6 +50,20 @@ def check(base):
                 uri = urlsplit(link or image)
                 if not uri.scheme and uri.path and not (path.parent / unquote(uri.path)).exists():
                     errors.append(f"Broken relative link in {src}: {uri.path}")
+    license_dir = ROOT / "android/app/src/main/assets/licenses"
+    if (license_dir / "Apache-2.0.txt").read_bytes() != (ROOT / "LICENSE").read_bytes():
+        errors.append("The app and repository must show the same project license.")
+    components = json.loads((license_dir / "index.json").read_text())
+    for guide in LICENSE_GUIDES:
+        path = ROOT / guide
+        if not path.is_file():
+            continue
+        lines = path.read_text().splitlines()
+        for item in components:
+            row = f"| [{item['name']}]({item['source']}) | {item['version']} | {item['license']} |"
+            match = next((line for line in lines if line.startswith(row)), "")
+            if not match or any(f"/{name})" not in match for name in item["files"]):
+                errors.append(f"Update {guide} for {item['name']} {item['version']}")
     return errors
 
 

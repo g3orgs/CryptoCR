@@ -17,27 +17,8 @@ public final class CqrArchiveVectorCheck {
                 CqrArchive.encryptWithValues(original, password, salt, nonce))) {
             throw new AssertionError("Vector encryption differs");
         }
-        byte[] changed = expected.clone();
-        changed[changed.length - 1] ^= 1;
-        reject(changed, password);
-        char[] wrong = "wrong password".toCharArray();
-        reject(expected, wrong);
-        changed = expected.clone();
-        changed[20] ^= 1;
-        reject(changed, password);
-        changed = expected.clone();
-        changed[36] ^= 1;
-        reject(changed, password);
+        CqrArchiveIntegrityCheck.verifyRejections(expected, password);
         System.out.println("CQR1 vector OK");
-    }
-
-    private static void reject(byte[] archive, char[] password) throws Exception {
-        try {
-            CqrArchive.decrypt(archive, password);
-            throw new AssertionError("Invalid archive accepted");
-        } catch (CqrArchive.AuthenticationException expected) {
-            // Salt, nonce, ciphertext and wrong-password failures must look the same.
-        }
     }
 
     private static byte[] hex(String value) {

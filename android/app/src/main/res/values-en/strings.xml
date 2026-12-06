@@ -104,7 +104,7 @@
     <string name="pdf_page">Page %1$d/%2$d | Codes: %3$d | Spare codes per group: %4$d</string>
     <string name="pdf_crypto">Argon2id v0x13: 64 MiB, t=3, p=4, NFC/UTF-8 | AES-256-GCM</string>
     <string name="pdf_parameters">zlib/DEFLATE | Nonce 12 B | Tag 16 B | AAD: 48-byte header</string>
-    <string name="demo_contents">CryptoQR – Sample file\nCreated with CryptoQR %1$s\n\nRelease notes\n0.8.0 – Choose a language, check your password and see where files were saved.\n0.7.0 – QR shield and dark mode.\n0.6.1 – demo.txt as a sample input file.\n0.6.0 – A4 preview with six grid layouts.\n\nTo try it, create a QR PDF with your own password. Under “Decrypt”, select the PDF and enter your password. The restored text file will contain this text.\n\nhttps://github.com/g3orgs/CryptoCR\n</string>
+    <string name="demo_contents">CryptoQR – Sample file\nCreated with CryptoQR %1$s\n\nRelease notes\n0.8.1 – Read licenses offline and see AES-GCM verification after restoring a file.\n0.8.0 – Choose a language, check your password and see where files were saved.\n0.7.0 – QR shield and dark mode.\n0.6.1 – demo.txt as a sample input file.\n0.6.0 – A4 preview with six grid layouts.\n\nTo try it, create a QR PDF with your own password. Under “Decrypt”, select the PDF and enter your password. The restored text file will contain this text.\n\nhttps://github.com/g3orgs/CryptoCR\n</string>
     <string-array name="reserve_labels">
         <item>None</item>
         <item>1 per group</item>

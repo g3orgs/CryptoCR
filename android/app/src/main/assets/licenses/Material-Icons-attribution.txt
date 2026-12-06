@@ -1,0 +1,16 @@
+Google Material Design Icons — Google
+https://github.com/google/material-design-icons/tree/3.0.1
+
+CryptoQR passt Symbole für Einstellungen, Zurück und Kennwortsichtbarkeit
+an seine Android-Oberfläche an. Die Zeichnungen verwenden angepasste Pfade
+und Farben. Das Referenzrelease dient dem Vergleich der Symbolformen.
+
+CryptoQR adapts the settings, back and password visibility icons for its
+Android interface, including changes to vector paths and colors. The
+reference release identifies the designs used for comparison.
+
+https://github.com/google/material-design-icons/blob/3.0.1/action/svg/production/ic_settings_24px.svg
+https://github.com/google/material-design-icons/blob/3.0.1/navigation/svg/production/ic_arrow_back_24px.svg
+https://github.com/google/material-design-icons/blob/3.0.1/action/svg/production/ic_visibility_24px.svg
+https://github.com/google/material-design-icons/blob/3.0.1/action/svg/production/ic_visibility_off_24px.svg
+https://github.com/google/material-design-icons/blob/3.0.1/LICENSE

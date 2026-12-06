@@ -20,7 +20,7 @@ java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
 
 ## Frühere Teststände
 
-Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für 0.8.0](../README.md) beschreibt den aktuellen Funktionsumfang.
+Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für 0.8.1](../README.md) beschreibt den aktuellen Funktionsumfang.
 
 Für die frühere CQR1-Vorschau zählte `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das damalige CQD1-Demo-PDF enthielt den ausgewählten Text **im Klartext**.
 
@@ -57,3 +57,7 @@ Version 0.5.1 beginnt jeden PDF-/Bildimport mit einer neuen QR-Sammelliste. Ein 
 Für eine weitere Sprache den Eintrag in `app/src/main/res/xml/locale_config.xml` und die übersetzten Texte, Pluralformen und Listen in `values-<Sprache>` ergänzen. App und Android-Sprachauswahl lesen dieselbe Liste. Bei neuen Schriftsystemen die PDF-Beschriftung mit der eingebetteten Schrift prüfen. Bei Änderungen an Abläufen, Formaten oder Releases beide Anleitungen gemeinsam aktualisieren. Bei einer geänderten Startseite beide Screenshots erneuern. Der GitHub-Dokumentationstest prüft Sprachverweise, lokale Links und die Releaseversion. Lokal im Projektverzeichnis mit `python3 tests/check_documentation.py` ausführen.
 
 Mit `bash gradlew :app:testDebugUnitTest` im Android-Verzeichnis laufen die JUnit- und Robolectric-Tests auf dem Entwicklungsrechner. Der separate Formatvergleich startet im Projektverzeichnis mit `python3 tests/check_android_vectors.py /pfad/zu/bcprov.jar /pfad/zum/jdk`.
+
+Die GitHub-Prüfung **Archive integrity** lädt das in Gradle angegebene Bouncy-Castle-JAR, vergleicht seine SHA-256-Prüfsumme mit dem gegen die Herstellersignatur geprüften Wert und führt die CQR1-/CQR2-Vektoren samt Manipulationsfällen aus. Bei einem Bibliothekswechsel auch die Herstellersignatur der neuen Version prüfen und die Prüfsumme sowie die mitgelieferten Lizenztexte aktualisieren. [Workflow](../.github/workflows/archive-integrity.yml)
+
+Der im Repository mitgelieferte Gradle Wrapper 9.6.0 dient zum Bauen und steht unter Apache 2.0. Das Startskript enthält seinen Urheberrechtshinweis, das Wrapper-JAR den Lizenztext unter `META-INF/LICENSE`. JUnit und Robolectric werden über `testImplementation` nur für Tests eingebunden. Die beim Nutzer installierten Komponenten sind gesondert im [APK-Lizenzverzeichnis](../Doku/Lizenzen.md) dokumentiert.

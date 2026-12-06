@@ -113,7 +113,6 @@ public class RestoreWorkflowTest {
         byte[] expected = "QR restore integration test".getBytes(StandardCharsets.UTF_8);
         String password = "ö correct password";
         byte[] archive = CqrArchive.encryptNamed(expected, FILE, password.toCharArray());
-        byte[] frames = String.join("\n", CqrFrames.fromArchive(archive, 1)).getBytes(StandardCharsets.US_ASCII);
 
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity activity = controller.get();
@@ -136,22 +135,27 @@ public class RestoreWorkflowTest {
         tap(activity, R.string.back);
         tap(activity, R.string.decrypt);
 
-        Uri source = Uri.parse("content://org.cryptoqr.test.input/frames.txt");
-        shadowOf(activity.getContentResolver()).registerInputStreamSupplier(source,
-                () -> new ByteArrayInputStream(frames));
-        tap(activity, R.string.choose_qr);
-        IntentForResult picker = shadowOf(activity).getNextStartedActivityForResult();
-        assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.intent.getAction());
-        activity.onActivityResult(picker.requestCode, Activity.RESULT_OK, new Intent().setData(source));
-        await(() -> currentPrompt() != null, "automatic password prompt");
+        String confirmed = "AES-GCM-Prüfwert bestätigt";
+        byte[] damagedTag = archive.clone();
+        damagedTag[damagedTag.length - 1] ^= 1;
+        importArchive(activity, damagedTag);
+        assertNoTextContaining(activity, confirmed);
+        submit(password);
+        awaitText(activity, activity.getString(R.string.feedback_auth_error));
+        assertNoTextContaining(activity, confirmed);
+        assertEquals(0, provider.restoreCreates);
+
+        importArchive(activity, archive);
         submit("wrong");
         awaitText(activity, activity.getString(R.string.feedback_auth_error));
+        assertNoTextContaining(activity, confirmed);
         assertEquals(0, provider.restoreCreates);
 
         provider.failClose = true;
         tap(activity, R.string.unlock_button);
         submit(password);
         awaitText(activity, activity.getString(R.string.feedback_storage_error));
+        assertNoTextContaining(activity, confirmed);
         assertEquals(1, provider.restoreCreates);
         assertFalse("partial document removed", provider.files.containsKey("provider-1.txt"));
 
@@ -160,10 +164,29 @@ public class RestoreWorkflowTest {
         submit(password);
         String displayed = activity.getString(R.string.feedback_decrypted, "Testordner/provider-2.txt");
         awaitText(activity, displayed);
+        assertTrue(displayed.contains(confirmed));
         assertArrayEquals(expected, provider.files.get("provider-2.txt").toByteArray());
         controller.recreate();
         awaitText(controller.get(), displayed);
         controller.pause().stop().destroy();
+    }
+
+    private static void importArchive(MainActivity activity, byte[] archive) throws Exception {
+        byte[] frames = String.join("\n", CqrFrames.fromArchive(archive, 1)).getBytes(StandardCharsets.US_ASCII);
+        Uri source = Uri.parse("content://org.cryptoqr.test.input/frames.txt");
+        shadowOf(activity.getContentResolver()).registerInputStreamSupplier(source,
+                () -> new ByteArrayInputStream(frames));
+        tap(activity, R.string.choose_qr);
+        IntentForResult picker = shadowOf(activity).getNextStartedActivityForResult();
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.intent.getAction());
+        activity.onActivityResult(picker.requestCode, Activity.RESULT_OK, new Intent().setData(source));
+        await(() -> currentPrompt() != null, "automatic password prompt");
+    }
+
+    private static void assertNoTextContaining(MainActivity activity, String text) {
+        ArrayList<View> matches = new ArrayList<>();
+        activity.getWindow().getDecorView().findViewsWithText(matches, text, View.FIND_VIEWS_WITH_TEXT);
+        assertTrue("Unexpected verification message", matches.isEmpty());
     }
 
     private static AlertDialog currentPrompt() {

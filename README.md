@@ -4,9 +4,9 @@
 
 Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüsselt die Datei mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Später liest du das PDF ein oder scannst den Ausdruck, gibst dein Kennwort ein und erhältst deine Datei zurück. Das funktioniert offline.
 
-**[APK für Android herunterladen](https://github.com/g3orgs/CryptoCR/releases/latest)** · Ab Android 8.0. Öffne im Release unter **Assets** die Datei mit der Endung `.apk`. Version 0.8.0 ist ein signierter Debug-Build zum Ausprobieren. Im Release findest du auch die SHA-256-Prüfsumme der APK.
+**[APK für Android herunterladen](https://github.com/g3orgs/CryptoCR/releases/latest)** · Ab Android 8.0. Öffne im Release unter **Assets** die Datei mit der Endung `.apk`. Version 0.8.1 ist ein signierter Debug-Build zum Ausprobieren. Im Release findest du auch die SHA-256-Prüfsumme der APK.
 
-<img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.8.0 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
+<img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.8.1 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
 
 ## In zwei Minuten ausprobieren
 
@@ -14,7 +14,7 @@ Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüss
 2. Tippe auf die **A4-Druckvorschau**, um die Seiten anzusehen. Für den ersten Versuch kannst du die Voreinstellungen übernehmen.
 3. Tippe auf **Verschlüsseltes QR-PDF erstellen**, gib ein Kennwort ein und bestätige es. Mit dem Auge am Kennwortfeld kannst du deine Eingabe prüfen. Bei mehreren Sonderzeichen oder Leerzeichen am Rand erinnert dich ein Hinweis daran. Nach dem Speichern zeigt ein grüner Punkt unter der Schaltfläche den Erfolg an. Daneben stehen Ordner und tatsächlicher Dateiname, zum Beispiel `CryptoQR-CQR2.pdf`. Bewahre das Kennwort getrennt auf. Ohne das Kennwort lässt sich die Datei nicht wiederherstellen.
 4. Gehe zurück und öffne **Entschlüsseln → PDF oder Bilder wählen**. Wähle das gerade erzeugte PDF. Sobald genügend Codes vorliegen, fragt CryptoQR nach dem Kennwort.
-5. Gib dasselbe Kennwort ein. Im Speicherordner findest du den wiederhergestellten Text. Liegt dort bereits `demo.txt`, erhält die neue Datei einen freien Namen wie `demo (1).txt`. Die Rückmeldung nennt den Speicherort. Du kannst beide Dateien zum Vergleich öffnen.
+5. Gib dasselbe Kennwort ein. Im Speicherordner findest du den wiederhergestellten Text. Liegt dort bereits `demo.txt`, erhält die neue Datei einen freien Namen wie `demo (1).txt`. Die Rückmeldung bestätigt den AES-GCM-Prüfwert und nennt den Speicherort. So siehst du, dass das Archiv mit deinem Kennwort die Echtheitsprüfung bestanden hat und die Datei gespeichert wurde. Du kannst beide Dateien zum Vergleich öffnen.
 
 ## Sprache und Speicherort
 
@@ -42,3 +42,7 @@ Die Quelldatei und die wiederhergestellte Datei liegen weiterhin lesbar in ihrem
 - [Vorgängerformat CQR1](KRYPTOFORMAT-v1.md), [CQR1-QR-Codes](QR-FORMAT-v1.md) und [historischer Klartext-Demotest CQD1](DEMO-CQD1.md).
 - [Öffentliche Testvektoren für CQR2](vectors/cqr2-v1.json) und [CQR1](vectors/cqr1-v1.json).
 - [Android-App selbst bauen](android/README.md) und [ursprünglicher Gesamtentwurf](FORMAT-ENTWURF.md).
+
+## Lizenz
+
+Der eigene CryptoQR-Programmcode steht unter der **Apache License 2.0**. Sie erlaubt Nutzung, Änderung und Weitergabe, auch kommerziell. Bei der Weitergabe gelten unter anderem die Pflichten zum Erhalt der Lizenz- und Urheberrechtshinweise und zur Kennzeichnung geänderter Dateien. Drittkomponenten behalten ihre jeweiligen Lizenzen. Die Texte und Hinweise kannst du auch ohne Internet unter **Einstellungen → Über CryptoQR → Lizenzen** lesen. [Projektlizenz](LICENSE) · [Drittkomponenten und Lizenztexte](Doku/Lizenzen.md)

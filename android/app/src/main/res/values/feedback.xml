@@ -5,7 +5,7 @@
     <string name="feedback_encrypting">Datei wird verschlüsselt und als QR-PDF gespeichert …</string>
     <string name="feedback_decrypting">Archiv wird geprüft, entschlüsselt und gespeichert …</string>
     <string name="feedback_encrypted">Datei verschlüsselt. PDF gespeichert unter\n%1$s\nBewahre dein Kennwort auf. Ohne das Kennwort kannst du die Datei nicht entschlüsseln.</string>
-    <string name="feedback_decrypted">Datei entschlüsselt und gespeichert unter\n%1$s</string>
+    <string name="feedback_decrypted">AES-GCM-Prüfwert bestätigt. Datei entschlüsselt und gespeichert unter\n%1$s</string>
     <string name="feedback_interrupted">Vorgang unterbrochen. Prüfe den Speicherordner, bevor du es erneut versuchst.</string>
     <string name="feedback_auth_error">Echtheitsprüfung fehlgeschlagen. Das Kennwort ist falsch oder die Archivdaten wurden verändert. Prüfe das Kennwort und verwende bei Bedarf eine andere Kopie.</string>
     <string name="feedback_unsupported">Archiv nicht unterstützt. Die Formatkennung, Version oder Kryptoparameter sind unbekannt.</string>

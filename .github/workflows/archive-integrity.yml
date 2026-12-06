@@ -1,0 +1,20 @@
+name: Archive integrity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  vectors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the Argon2 library and run both archive formats
+        env:
+          BC_SHA256: 12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa
+        run: |
+          version=$(sed -n "s/.*implementation 'org.bouncycastle:bcprov-jdk18on:\([^']*\)'.*/\1/p" android/app/build.gradle)
+          test -n "$version"
+          jar="$RUNNER_TEMP/bcprov.jar"
+          curl --fail --silent --show-error --location --retry 2 -o "$jar" \
+            "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/$version/bcprov-jdk18on-$version.jar"
+          printf '%s  %s\n' "$BC_SHA256" "$jar" | sha256sum --check
+          python3 tests/check_android_vectors.py "$jar" "$JAVA_HOME_17_X64"

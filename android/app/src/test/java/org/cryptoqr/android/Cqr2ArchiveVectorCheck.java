@@ -19,22 +19,7 @@ public final class Cqr2ArchiveVectorCheck {
         if (!fileName.equals(restored.name) || !Arrays.equals(original, restored.bytes)) {
             throw new AssertionError("CQR2 filename or bytes differ");
         }
-        byte[] changed = expected.clone();
-        changed[changed.length - 17] ^= 1;
-        try {
-            CqrArchive.decryptFile(changed, password);
-            throw new AssertionError("Changed ciphertext accepted");
-        } catch (CqrArchive.AuthenticationException correct) {
-            // GCM authenticates both filename and file content.
-        }
-        changed = expected.clone();
-        changed[4] ^= 1;
-        try {
-            CqrArchive.decryptFile(changed, password);
-            throw new AssertionError("Unsupported archive version accepted");
-        } catch (CqrArchive.UnsupportedFormatException correct) {
-            // Reject unsupported parameters before Argon2id.
-        }
+        CqrArchiveIntegrityCheck.verifyRejections(expected, password);
         System.out.println("CQR2 vector OK");
     }
 

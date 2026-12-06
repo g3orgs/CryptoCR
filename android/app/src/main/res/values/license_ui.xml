@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="license_list_scroll" />
+    <item type="id" name="license_text_scroll" />
+    <string name="licenses_title">Lizenzen</string>
+    <string name="project_license">Lizenz des CryptoQR-Quellcodes</string>
+    <string name="bundled_components">Mitgelieferte Komponenten</string>
+    <string name="license_text">Lizenztexte und Hinweise</string>
+    <string name="license_source">Quelle: %1$s</string>
+    <string name="license_unavailable">Der mitgelieferte Lizenztext konnte nicht gelesen werden.</string>
+    <string name="crypto_details">Kryptografie</string>
+    <string name="crypto_parameters">Kennwort und Salt\nDie App normalisiert das Kennwort mit Unicode NFC und kodiert es als UTF-8. Für jedes neue Archiv erzeugt sie einen zufälligen Salt von %1$d Byte.\n\nSchlüsselableitung\nArgon2id v0x%2$x verwendet %3$d MiB Speicher, %4$d Durchläufe und %5$d parallele Bahnen. Daraus entsteht ein Schlüssel von %6$d Byte.\n\nVerschlüsselung und Prüfung\nAES-256-GCM verwendet eine zufällige Nonce von %7$d Byte. Der vollständige Archivkopf (%8$d Byte) wird als Zusatzdaten (AAD) mitgeschützt. Beim Öffnen prüft AES-GCM automatisch den Authentifizierungstag (%9$d Byte), bevor die App die Datei wiederherstellt.</string>
+</resources>

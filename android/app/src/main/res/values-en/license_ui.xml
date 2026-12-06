@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="licenses_title">Licenses</string>
+    <string name="project_license">CryptoQR source code license</string>
+    <string name="bundled_components">Bundled components</string>
+    <string name="license_text">License texts and notices</string>
+    <string name="license_source">Source: %1$s</string>
+    <string name="license_unavailable">The bundled license text could not be read.</string>
+    <string name="crypto_details">Cryptography</string>
+    <string name="crypto_parameters">Password and salt\nThe app normalizes the password using Unicode NFC and encodes it as UTF-8. It generates a fresh random %1$d-byte salt for each new archive.\n\nKey derivation\nArgon2id v0x%2$x uses %3$d MiB of memory, %4$d passes and %5$d parallel lanes to derive a %6$d-byte key.\n\nEncryption and verification\nAES-256-GCM uses a random %7$d-byte nonce. The entire %8$d-byte archive header is authenticated as additional data (AAD). On opening the archive, AES-GCM automatically verifies the %9$d-byte authentication tag before the app restores the file.</string>
+</resources>

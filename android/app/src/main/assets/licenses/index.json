@@ -1,0 +1,122 @@
+[
+  {
+    "name": "Bouncy Castle Provider",
+    "version": "1.87",
+    "license": "MIT",
+    "source": "https://github.com/bcgit/bc-java/tree/r1rv87",
+    "files": [
+      "Bouncy-Castle-MIT.txt",
+      "Bouncy-Castle-attributions.txt"
+    ]
+  },
+  {
+    "name": "ZXing Core",
+    "version": "3.5.3",
+    "license": "Apache-2.0",
+    "source": "https://github.com/zxing/zxing/tree/zxing-3.5.3/core",
+    "files": [
+      "Apache-2.0.txt",
+      "ZXing-NOTICE.txt"
+    ]
+  },
+  {
+    "name": "ZXing Android Embedded",
+    "version": "4.3.0",
+    "license": "Apache-2.0",
+    "source": "https://github.com/journeyapps/zxing-android-embedded/tree/v4.3.0",
+    "files": [
+      "Apache-2.0.txt",
+      "ZXing-Android-attributions.txt"
+    ]
+  },
+  {
+    "name": "PdfBox-Android · PDFBox, FontBox, Harmony",
+    "version": "2.0.27.0",
+    "license": "Apache-2.0 · BSD-3-Clause",
+    "source": "https://github.com/TomRoush/PdfBox-Android/tree/v2.0.27.0",
+    "files": [
+      "Apache-2.0.txt",
+      "PDFBox-Android-NOTICE.txt",
+      "PDFBox-Android-third-party.txt",
+      "Apache-PDFBox-NOTICE.txt",
+      "Apache-FontBox-NOTICE.txt",
+      "Apache-Harmony-NOTICE.txt",
+      "FontBox-original.txt",
+      "TwelveMonkeys-BSD.txt"
+    ]
+  },
+  {
+    "name": "Adobe Core 14 AFM · CMaps · Glyph Lists",
+    "version": "PdfBox-Android 2.0.27.0",
+    "license": "Adobe AFM · BSD-3-Clause",
+    "source": "https://github.com/TomRoush/PdfBox-Android/tree/v2.0.27.0/library/src/main/assets/com/tom_roush",
+    "files": [
+      "PDFBox-Android-third-party.txt",
+      "Adobe-CMap-notices.txt",
+      "Adobe-glyph-lists.txt",
+      "Adobe-glyph-file-notices.txt",
+      "Apache-PDFBox-NOTICE.txt"
+    ]
+  },
+  {
+    "name": "Unicode Character Database",
+    "version": "8.0.0 / 10.0.0",
+    "license": "Unicode data license",
+    "source": "https://www.unicode.org/license.txt",
+    "files": [
+      "Unicode-data-notices.txt",
+      "Unicode-license-v3.txt"
+    ]
+  },
+  {
+    "name": "Liberation Sans Regular",
+    "version": "2.1.5",
+    "license": "SIL Open Font License 1.1",
+    "source": "https://github.com/liberationfonts/liberation-fonts/tree/2.1.5",
+    "files": [
+      "Liberation-Sans-OFL.txt"
+    ]
+  },
+  {
+    "name": "Kotlin Standard Library (JVM)",
+    "version": "2.2.10",
+    "license": "Apache-2.0 · BSD-3-Clause · BSL-1.0",
+    "source": "https://github.com/JetBrains/kotlin/blob/v2.2.10/license/README.md",
+    "files": [
+      "Apache-2.0.txt",
+      "Kotlin-copyright.txt",
+      "Kotlin-JVM-attributions.txt",
+      "ThreeTen-BSD.txt",
+      "Boost-license.txt"
+    ]
+  },
+  {
+    "name": "JetBrains Annotations",
+    "version": "13.0",
+    "license": "Apache-2.0",
+    "source": "https://central.sonatype.com/artifact/org.jetbrains/annotations/13.0",
+    "files": [
+      "Apache-2.0.txt",
+      "JetBrains-annotations-attributions.txt"
+    ]
+  },
+  {
+    "name": "D8 / R8",
+    "version": "9.5.29",
+    "license": "BSD-3-Clause",
+    "source": "https://r8.googlesource.com/r8/+/refs/tags/9.5.29/LICENSE",
+    "files": [
+      "R8-BSD.txt"
+    ]
+  },
+  {
+    "name": "Google Material Design Icons",
+    "version": "3.0.1 (Referenz / reference)",
+    "license": "Apache-2.0",
+    "source": "https://github.com/google/material-design-icons/tree/3.0.1",
+    "files": [
+      "Apache-2.0.txt",
+      "Material-Icons-attribution.txt"
+    ]
+  }
+]

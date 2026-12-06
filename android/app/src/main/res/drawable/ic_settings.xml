@@ -1,3 +1,4 @@
+<!-- CryptoQR adaptation of Google Material icon geometry and colors. Apache-2.0. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="#FF5A4AA8" android:fillType="evenOdd"

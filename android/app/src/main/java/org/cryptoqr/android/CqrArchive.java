@@ -27,11 +27,15 @@ import javax.crypto.spec.SecretKeySpec;
 /** Versioned CQR1/CQR2 archive core. QR frames and PDF layout are separate. */
 final class CqrArchive {
     static final int MAX_INPUT = 1_000_000;
-    private static final int HEADER_BYTES = 48;
-    private static final int TAG_BYTES = 16;
-    private static final int MEMORY_KIB = 65536;
-    private static final int ITERATIONS = 3;
-    private static final int LANES = 4;
+    static final int ARGON_VERSION = Argon2Parameters.ARGON2_VERSION_13;
+    static final int SALT_BYTES = 16;
+    static final int NONCE_BYTES = 12;
+    static final int KEY_BYTES = 32;
+    static final int HEADER_BYTES = 48;
+    static final int TAG_BYTES = 16;
+    static final int MEMORY_KIB = 65536;
+    static final int ITERATIONS = 3;
+    static final int LANES = 4;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     static final class AuthenticationException extends IllegalArgumentException {
@@ -109,8 +113,8 @@ final class CqrArchive {
     }
 
     static byte[] encrypt(byte[] input, char[] password) throws Exception {
-        byte[] salt = new byte[16];
-        byte[] nonce = new byte[12];
+        byte[] salt = new byte[SALT_BYTES];
+        byte[] nonce = new byte[NONCE_BYTES];
         RANDOM.nextBytes(salt);
         RANDOM.nextBytes(nonce);
         return encryptWithValues(input, password, salt, nonce);
@@ -123,8 +127,8 @@ final class CqrArchive {
     }
 
     static byte[] encryptNamed(byte[] input, String fileName, Password password) throws Exception {
-        byte[] salt = new byte[16];
-        byte[] nonce = new byte[12];
+        byte[] salt = new byte[SALT_BYTES];
+        byte[] nonce = new byte[NONCE_BYTES];
         RANDOM.nextBytes(salt);
         RANDOM.nextBytes(nonce);
         return encryptNamedWithValues(input, fileName, password, salt, nonce);
@@ -160,7 +164,7 @@ final class CqrArchive {
                                          byte[] nonce, int version, byte[] name) throws Exception {
         if (input.length > MAX_INPUT) throw new IllegalArgumentException("Datei zu groß");
         password.checkActive();
-        if (salt.length != 16 || nonce.length != 12) throw new IllegalArgumentException("Salt/Nonce");
+        if (salt.length != SALT_BYTES || nonce.length != NONCE_BYTES) throw new IllegalArgumentException("Salt/Nonce");
         byte[] header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.BIG_ENDIAN)
                 .put(new byte[]{'C', 'Q', 'R', (byte) ('0' + version), (byte) version, 1, 1, 1})
                 .putInt(MEMORY_KIB).putInt(ITERATIONS).putInt(LANES)
@@ -176,7 +180,7 @@ final class CqrArchive {
             key = deriveKey(password, salt);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"),
-                    new GCMParameterSpec(128, nonce));
+                    new GCMParameterSpec(TAG_BYTES * Byte.SIZE, nonce));
             cipher.updateAAD(header);
             byte[] encrypted = cipher.doFinal(plaintext);
             byte[] archive = new byte[HEADER_BYTES + encrypted.length];
@@ -225,7 +229,7 @@ final class CqrArchive {
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"),
-                    new GCMParameterSpec(128, nonce));
+                    new GCMParameterSpec(TAG_BYTES * Byte.SIZE, nonce));
             cipher.updateAAD(header);
             plaintext = cipher.doFinal(archive, HEADER_BYTES, archive.length - HEADER_BYTES);
         } catch (BadPaddingException error) {
@@ -291,11 +295,11 @@ final class CqrArchive {
     }
 
     private static byte[] deriveKey(Password password, byte[] salt) {
-        byte[] key = new byte[32];
+        byte[] key = new byte[KEY_BYTES];
         boolean derived = false;
         try {
             Argon2Parameters parameters = new Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
-                    .withVersion(Argon2Parameters.ARGON2_VERSION_13)
+                    .withVersion(ARGON_VERSION)
                     .withMemoryAsKB(MEMORY_KIB).withIterations(ITERATIONS)
                     .withParallelism(LANES).withSalt(salt).build();
             Argon2BytesGenerator generator = new Argon2BytesGenerator();

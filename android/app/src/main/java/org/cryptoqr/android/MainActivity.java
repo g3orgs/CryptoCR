@@ -26,6 +26,9 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.util.Linkify;
+
+import org.json.JSONException;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -55,6 +58,10 @@ public final class MainActivity extends Activity {
     private static final int PICK_DEMO_FOLDER = 12;
     private static final int SETTINGS = 3;
     private static final int ABOUT = 4;
+    private static final int LICENSES = 5;
+    private static final int LICENSE_TEXT = 6;
+    private String licenseComponent;
+    private int licenseListOffset;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final LinkedHashSet<CqrArchive.Password> passwordJobs = new LinkedHashSet<>();
@@ -105,6 +112,8 @@ public final class MainActivity extends Activity {
             encryptFeedback.restore(savedInstanceState, "encryptFeedback");
             decryptFeedback.restore(savedInstanceState, "decryptFeedback");
             screen = savedInstanceState.getInt("activeScreen", 0);
+            licenseComponent = savedInstanceState.getString("licenseComponent");
+            licenseListOffset = savedInstanceState.getInt("licenseListOffset");
             String selected = savedInstanceState.getString("selectedUri");
             if (selected != null) selectedUri = Uri.parse(selected);
             sourceName = savedInstanceState.getString("sourceName");
@@ -121,6 +130,8 @@ public final class MainActivity extends Activity {
         else if (screen == 2) showDecrypt();
         else if (screen == SETTINGS) showSettings();
         else if (screen == ABOUT) showAbout();
+        else if (screen == LICENSES) showLicenses();
+        else if (screen == LICENSE_TEXT) showLicenseText(licenseComponent);
         else showHome();
     }
 
@@ -222,6 +233,95 @@ public final class MainActivity extends Activity {
         info.addView(label(getString(R.string.about_heading), 17, true, palette.text));
         addWithTopMargin(info, label(getString(R.string.about_body), 15, false, palette.text), 8);
         addWithTopMargin(content, info, 12);
+        addStyledButton(content, getString(R.string.crypto_details), false, 12, this::showCryptoDetails);
+        addStyledButton(content, getString(R.string.licenses_title), false, 8, () -> {
+            licenseListOffset = 0;
+            showLicenses();
+        });
+    }
+
+    private void showCryptoDetails() {
+        String details = getString(R.string.crypto_parameters,
+                CqrArchive.SALT_BYTES, CqrArchive.ARGON_VERSION, CqrArchive.MEMORY_KIB / 1024,
+                CqrArchive.ITERATIONS, CqrArchive.LANES, CqrArchive.KEY_BYTES, CqrArchive.NONCE_BYTES,
+                CqrArchive.HEADER_BYTES, CqrArchive.TAG_BYTES);
+        new AlertDialog.Builder(this).setTitle(R.string.crypto_details).setMessage(details)
+                .setPositiveButton(R.string.close, null).show();
+    }
+
+    private void showLicenses() {
+        screen = LICENSES;
+        LinearLayout page = newPage(getString(R.string.licenses_title));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setId(R.id.license_list_scroll);
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        addWithTopMargin(list, label(getString(R.string.project_license), 16, true, palette.text), 12);
+        addStyledButton(list, "CryptoQR · Apache License 2.0", false, 4, () -> {
+            licenseListOffset = scroll.getScrollY();
+            showLicenseText(null);
+        });
+        addWithTopMargin(list, label(getString(R.string.bundled_components), 16, true, palette.text), 16);
+        try {
+            for (LicenseCatalog.Component entry : LicenseCatalog.bundled(getAssets())) {
+                String title = entry.name() + " " + entry.version() + "\n" + entry.license();
+                Button item = addStyledButton(list, title, false, 6, () -> {
+                    licenseListOffset = scroll.getScrollY();
+                    showLicenseText(entry.name());
+                });
+                item.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            }
+            scroll.post(() -> scroll.scrollTo(0, licenseListOffset));
+        } catch (IOException | JSONException error) {
+            addWithTopMargin(list, label(getString(R.string.license_unavailable), 15, false, palette.text), 8);
+        }
+    }
+
+    private void showLicenseText(String component) {
+        screen = LICENSE_TEXT;
+        licenseComponent = component;
+        LinearLayout page = newPage(getString(R.string.license_text));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setId(R.id.license_text_scroll);
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout detail = new LinearLayout(this);
+        detail.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(detail);
+        try {
+            LicenseCatalog.Component entry = LicenseCatalog.Component.project(appVersion());
+            if (component != null) {
+                entry = null;
+                for (LicenseCatalog.Component candidate : LicenseCatalog.bundled(getAssets())) {
+                    if (component.equals(candidate.name())) {
+                        entry = candidate;
+                        break;
+                    }
+                }
+                if (entry == null) {
+                    showLicenses();
+                    return;
+                }
+            }
+            addWithTopMargin(detail, label(entry.name() + " " + entry.version(), 18, true, palette.text), 12);
+            addWithTopMargin(detail, label(entry.license(), 15, false, palette.text), 4);
+            TextView source = label(getString(R.string.license_source, entry.source()), 14, false, palette.text);
+            source.setLinkTextColor(palette.accent);
+            Linkify.addLinks(source, Linkify.WEB_URLS);
+            addWithTopMargin(detail, source, 6);
+            for (String filename : entry.files()) {
+                if (entry.files().size() > 1) {
+                    addWithTopMargin(detail, label(filename, 15, true, palette.text), 16);
+                }
+                TextView text = label(LicenseCatalog.read(getAssets(), filename), 15, false, palette.text);
+                text.setTextIsSelectable(true);
+                text.setSaveEnabled(false);
+                addWithTopMargin(detail, text, 8);
+            }
+        } catch (IOException | JSONException error) {
+            addWithTopMargin(detail, label(getString(R.string.license_unavailable), 15, false, palette.text), 8);
+        }
     }
 
     private void showLastCrash() {
@@ -446,13 +546,18 @@ public final class MainActivity extends Activity {
     private void navigateUp() {
         if (screen == 2) scanRevision++;
         clearPasswords();
-        if (screen == ABOUT) showSettings();
+        if (screen == LICENSE_TEXT) showLicenses();
+        else if (screen == LICENSES) showAbout();
+        else if (screen == ABOUT) showSettings();
         else showHome();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putInt("activeScreen", screen);
+        state.putString("licenseComponent", licenseComponent);
+        ScrollView licenseList = findViewById(R.id.license_list_scroll);
+        state.putInt("licenseListOffset", licenseList == null ? licenseListOffset : licenseList.getScrollY());
         encryptFeedback.save(state, "encryptFeedback");
         decryptFeedback.save(state, "decryptFeedback");
         if (selectedUri != null) state.putString("selectedUri", selectedUri.toString());

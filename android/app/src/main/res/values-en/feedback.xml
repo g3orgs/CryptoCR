@@ -5,7 +5,7 @@
     <string name="feedback_encrypting">Encrypting the file and saving the QR PDF …</string>
     <string name="feedback_decrypting">Verifying, decrypting and saving the file …</string>
     <string name="feedback_encrypted">File encrypted. PDF saved to\n%1$s\nKeep your password safe. You need it to decrypt this file.</string>
-    <string name="feedback_decrypted">File decrypted and saved to\n%1$s</string>
+    <string name="feedback_decrypted">AES-GCM authentication tag verified. File decrypted and saved to\n%1$s</string>
     <string name="feedback_interrupted">Operation interrupted. Check the output folder before trying again.</string>
     <string name="feedback_auth_error">Authentication failed. The password is incorrect or the archive data has changed. Check the password and try another copy if needed.</string>
     <string name="feedback_unsupported">Unsupported archive. Its format identifier, version or cryptographic parameters are unknown.</string>

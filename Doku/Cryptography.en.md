@@ -2,7 +2,7 @@
 
 [Deutsch](Kryptografie.md) · **English**
 
-Android app **0.8.0** exports **CQR2**. Anyone can view or print the PDF. The QR codes carry the encrypted contents and original filename. You need the password to recover the file.
+Android app **0.8.1** exports **CQR2**. Anyone can view or print the PDF. The QR codes carry the encrypted contents and original filename. You need the password to recover the file.
 
 ## Encryption
 
@@ -32,14 +32,20 @@ Every export draws two fresh random values. The **salt** goes into the key calcu
 
 The second value, the **nonce**, is used by AES-GCM for this encryption. It is also public. Neither the password nor the derived key is written into the archive.
 
-| Step | What the app uses |
+### Which bytes are passed to each algorithm?
+
+| Operation | Actual inputs and output for CQR1 and CQR2 |
 | --- | --- |
-| Prepare password | Unicode NFC normalization followed by UTF-8 encoding. Spaces are preserved. |
-| Derive key | Argon2id v0x13, 65,536 KiB (64 MiB) total memory, 3 passes, 4 lanes, 32 output bytes. These settings are fixed across devices. |
-| Prepare file | zlib/DEFLATE at level 6. The original size (8 bytes), filename length (2 bytes) and UTF-8 filename precede the compressed contents. |
-| Protect archive | AES-256-GCM encrypts the complete payload in one operation. All 48 header bytes are authenticated as associated data (AAD). The authentication tag is 16 bytes long. |
+| Randomness at export | Two calls to `SecureRandom.nextBytes` fill a 16-byte salt and a 12-byte nonce. The app supplies no seed of its own. Both values are stored verbatim in the header. |
+| Argon2id | Password `P` is the NFC-normalized input encoded in UTF-8. Salt `S` is header bytes 20–35. Version `0x13`, total memory `m=65536 KiB`, passes `t=3`, parallelism `p=4`, output 32 bytes. The optional secret and associated-data inputs are empty. The output is used directly as the AES key. |
+| AES-256-GCM | Android receives `AES/GCM/NoPadding`, the 32-byte key, the 12-byte nonce from header bytes 36–47 and a 128-bit tag length. `updateAAD` takes the original 48 header bytes, including salt and nonce. The encrypted payload contains the original size and zlib/DEFLATE data compressed at level 6. CQR2 inserts the filename length and original filename before the zlib stream. |
+| Output and verification | On export, `doFinal` returns the ciphertext with its 16-byte tag appended. The public header precedes them in the archive. On import, `doFinal` takes the ciphertext **including the tag**. Android returns plaintext only after successful verification. |
+
+The three passes apply to key derivation. The app uses the Argon2id profile for memory-constrained systems in RFC 9106. You can reproduce the inputs from the published examples. In the CQR2 `unicode_text` vector, the salt is `606162636465666768696a6b6c6d6e6f` in hex, the nonce is `707172737475767778797a7b`, and the final 16 archive bytes contain the tag `a979ea3cb78a669dd13955b345f5397a`. These fixed values are for testing only. [RFC 9106, section 4](https://www.rfc-editor.org/rfc/rfc9106.html#section-4) · [Complete test archive](../vectors/cqr2-v1.json) · [Independent Python calculation](../tests/cqr2_vectors.py)
 
 For a byte-by-byte description and the actual algorithms, see the [archive format](../KRYPTOFORMAT-v2.en.md) and [Java implementation](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java).
+
+In the app, **Settings → About CryptoQR → Cryptography** shows the key parameters offline.
 
 ### From archive to paper
 
@@ -80,7 +86,7 @@ After authentication, CryptoQR checks the filename for valid UTF-8, length and f
 | AES-GCM unavailable or parameters rejected | Android could not provide the algorithm, or the crypto provider rejected the key or GCM parameters. Another compatible Android installation may help. |
 | Storage error | The document provider could not create, write or close the output. Check folder access and free space. |
 
-The app maps the exception type and processing stage to a message. The green confirmation appears only after the output stream closes successfully. [Error mapping](../android/app/src/main/java/org/cryptoqr/android/CryptoFailure.java) · [Android Cipher](https://developer.android.com/reference/javax/crypto/Cipher)
+The app maps the exception type and processing stage to a message. The green confirmation says “AES-GCM authentication tag verified” only after the tag, filename and decompressed content have passed their checks and the output stream has closed successfully. A failed tag check creates no output document. A later write failure reports a storage error. [Error mapping](../android/app/src/main/java/org/cryptoqr/android/CryptoFailure.java) · [Android Cipher](https://developer.android.com/reference/javax/crypto/Cipher)
 
 ## What happens to the password I enter?
 
@@ -97,12 +103,22 @@ CryptoQR overwrites the UTF-8 password buffer after deriving the key, on cancell
 | Source file or output folder | The source file stays where it was. The restored file is readable by anyone who can access that folder. |
 | Unlocked or compromised device | Password, key and plaintext exist in memory during processing. The app clears its working arrays. Android, Java and library internals can retain copies. |
 
-**Data flow.** Processing takes place on the device. The 0.8.0 APK requests camera access and has no internet permission. An Android document provider can have its own access to the files. A cloud folder, for example, can synchronize the restored plaintext. [Android manifest](../android/app/src/main/AndroidManifest.xml)
+**Data flow.** Processing takes place on the device. The 0.8.1 APK requests camera access and has no internet permission. An Android document provider can have its own access to the files. A cloud folder, for example, can synchronize the restored plaintext. [Android manifest](../android/app/src/main/AndroidManifest.xml)
 
 **Diagnostics.** A private app log is mirrored as text when the output folder is writable. It records app/device versions, permissions, processing steps and original/compressed byte counts. Saved Java crash reports may include system or provider messages. Read a report before using the share action in settings. [Diagnostic log](../android/app/src/main/java/org/cryptoqr/android/DiagnosticLog.java) · [Crash reports](../android/app/src/main/java/org/cryptoqr/android/CrashRecorder.java)
 
 ## What can I verify?
 
 Public test vectors use invented files and passwords, fixed salts and nonces, and expected archive bytes. These fixed inputs make tests repeatable. Normal exports generate fresh randomness. From the repository root, `python3 tests/cqr2_vectors.py check` compares the Python reference with the published vectors. It needs the `cryptography` package with Argon2id support. A separate script checks the Android Java core against both format versions. [Test data](../vectors/cqr2-v1.json) · [Python reference](../tests/cqr2_vectors.py) · [Java comparison](../tests/check_android_vectors.py)
+
+### What was checked for tampering?
+
+An archive supplies identifiers and numeric parameters. The importer accepts the two specified header versions and checks compression, KDF, cipher and costs against fixed values before deriving a key. The executable selects `AES/GCM/NoPadding` itself. The archive cannot name a provider or request a weaker cipher. The entire original header is authenticated as AAD. Changing it, even to another valid format version, invalidates the tag for the original ciphertext. CRC-32 and the short SHA-256 identifier can be recalculated by anyone. They help transport and assembly. The keyed GCM check protects the archive data. The PDF layout, printed headings and external links are outside the authenticated archive.
+
+All five published test archives were recovered successfully. For each archive the Java tests also check 20 individual changes to identifier or parameter bytes and seven authentication failures. One case switches to a formally valid header of the other supported version without changing the key, nonce, ciphertext or tag. Rejection of this case verifies that authentication binds the header to the ciphertext. [Tampering tests](../android/app/src/test/java/org/cryptoqr/android/CqrArchiveIntegrityCheck.java)
+
+For the 0.8.1 release, the Bouncy Castle 1.87 JAR used for Argon2id matched the Maven Central download byte for byte. Its detached OpenPGP signature verified with Bouncy Castle’s published key. The JAR SHA-256 was `12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa`. As a baseline, rebuilding the previously published 0.8.0 Git tag offline with the same toolchain and signing key produced exactly the public APK, with SHA-256 `eb7c397848f0fe42be89449ddceccd84f63033f0cd43a90072214bb47fc7c535`. [Bouncy Castle signing key and downloads](https://www.bouncycastle.org/download/bouncy-castle-java/) · [Published artifact and signature](https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/) · [0.8.0 baseline release](https://github.com/g3orgs/CryptoCR/releases/tag/v0.8.0)
+
+These checks cover the identified source, build artifacts and archive behaviour. AES-GCM is supplied by the device’s Android crypto provider. The GCM tag cannot attest to the integrity of the installed app, the operating system or the identity of the archive creator. Anyone who knows the password can create another valid archive. The APK signature and published APK checksum are separate checks for the app download. [Verify APK signatures](https://developer.android.com/tools/apksigner)
 
 The implementation has not received an independent security audit. For important backups, test the full recovery and keep another copy.

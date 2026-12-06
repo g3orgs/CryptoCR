@@ -1,1 +1,3 @@
 *.bat text eol=crlf
+# Preserve upstream legal text, including its original trailing whitespace.
+android/app/src/main/assets/licenses/*.txt whitespace=-trailing-space

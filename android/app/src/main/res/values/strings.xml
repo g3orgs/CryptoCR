@@ -104,7 +104,7 @@
     <string name="pdf_page">Seite %1$d/%2$d | Codes: %3$d | Reserve je Gruppe: %4$d</string>
     <string name="pdf_crypto">Argon2id v0x13: 64 MiB, t=3, p=4, NFC/UTF-8 | AES-256-GCM</string>
     <string name="pdf_parameters">zlib/DEFLATE | Nonce 12 B | Tag 16 B | AAD: 48-Byte-Header</string>
-    <string name="demo_contents">CryptoQR – Beispieldatei\nErstellt mit CryptoQR %1$s\n\nVersionshinweise\n0.8.0 – Sprache wählen, Kennwort prüfen und Speicherort direkt sehen.\n0.7.0 – QR-Schild und Dunkelmodus.\n0.6.1 – demo.txt als Quelldatei.\n0.6.0 – A4-Vorschau mit sechs Rastern.\n\nZum Testen ein QR-PDF mit eigenem Kennwort erstellen. Unter „Entschlüsseln“ das PDF auswählen und das Kennwort eingeben. Die wiederhergestellte Textdatei enthält wieder diesen Text.\n\nhttps://github.com/g3orgs/CryptoCR\n</string>
+    <string name="demo_contents">CryptoQR – Beispieldatei\nErstellt mit CryptoQR %1$s\n\nVersionshinweise\n0.8.1 – Lizenzen offline lesen und AES-GCM-Prüfung beim Wiederherstellen sehen.\n0.8.0 – Sprache wählen, Kennwort prüfen und Speicherort direkt sehen.\n0.7.0 – QR-Schild und Dunkelmodus.\n0.6.1 – demo.txt als Quelldatei.\n0.6.0 – A4-Vorschau mit sechs Rastern.\n\nZum Testen ein QR-PDF mit eigenem Kennwort erstellen. Unter „Entschlüsseln“ das PDF auswählen und das Kennwort eingeben. Die wiederhergestellte Textdatei enthält wieder diesen Text.\n\nhttps://github.com/g3orgs/CryptoCR\n</string>
     <string-array name="reserve_labels">
         <item>Keine</item>
         <item>1 je Gruppe</item>
