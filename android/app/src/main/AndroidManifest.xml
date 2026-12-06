@@ -6,6 +6,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="CryptoQR"
+        android:localeConfig="@xml/locale_config"
         android:theme="@style/CryptoQR"
         android:usesCleartextTraffic="false">
         <activity

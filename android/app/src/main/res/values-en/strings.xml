@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="unknown">unknown</string>
+    <string name="theme_light">Switch to light theme</string>
+    <string name="theme_dark">Switch to dark theme</string>
+    <string name="settings">Settings</string>
+    <string name="encrypt">Encrypt</string>
+    <string name="encrypt_summary">Prepare a file for printing</string>
+    <string name="decrypt">Decrypt</string>
+    <string name="decrypt_summary">Scan QR codes or open a file</string>
+    <string name="folder_choose">Choose output folder</string>
+    <string name="diagnostic_private">Log stored in the app only. Check folder access.</string>
+    <string name="diagnostic_name">Diagnostic log: %1$s</string>
+    <string name="diagnostic_share">Share diagnostic log</string>
+    <string name="crash_last">View last crash</string>
+    <string name="about">About CryptoQR</string>
+    <string name="about_heading">CryptoQR turns your files into printable QR code PDFs.</string>
+    <string name="about_body">Your password protects the file name and contents. To recover the file, scan the printout or open the QR PDF and enter your password.</string>
+    <string name="crash_report">Crash report</string>
+    <string name="close">Close</string>
+    <string name="folder_missing">Choose an output folder</string>
+    <string name="folder_purpose">Choose a folder for QR PDFs, restored files and the diagnostic log.</string>
+    <string name="cancel">Cancel</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="share_title">Share CryptoQR diagnostic log</string>
+    <string name="share_unavailable">No app available for sharing</string>
+    <string name="language">Language</string>
+    <string name="language_current">Language: %1$s</string>
+    <string name="language_system">System default</string>
+    <string name="no_file">No file selected</string>
+    <string name="select_file">Select file</string>
+    <string name="create_demo">Create demo.txt</string>
+    <string name="print_grid">A4 grid</string>
+    <string name="redundancy">Redundancy</string>
+    <string name="export_button">Create encrypted QR PDF</string>
+    <string name="live_scan">Scan QR codes with the camera</string>
+    <string name="choose_qr">Choose a PDF or images</string>
+    <string name="scanned_codes">SCANNED CODES</string>
+    <string name="no_codes">No codes scanned yet</string>
+    <string name="blocks_read">Read %1$d of %2$d blocks</string>
+    <string name="unlock_button">Open QR archive with password</string>
+    <string name="restored_demo_title">Restored sample text</string>
+    <string name="scan_clear">Clear scanned codes</string>
+    <string name="demo_not_writable">Could not write the demo file</string>
+    <string name="camera_missing">Camera unavailable. Import a file instead.</string>
+    <string name="camera_start_failed">Could not start the camera. Import a file instead.</string>
+    <string name="camera_denied">Camera permission denied. Import a file instead.</string>
+    <string name="folder_grant_missing">Read and write access required</string>
+    <string name="folder_saved">Output folder checked and saved</string>
+    <string name="folder_not_writable">Cannot write to the folder</string>
+    <string name="creating_demo">Creating demo.txt…</string>
+    <string name="checking_file">Checking file on this device…</string>
+    <string name="file_unreadable">Could not read the file</string>
+    <string name="created_selected">Created and selected %1$s.</string>
+    <string name="file_display_error">Could not display the file</string>
+    <string name="preview_error">Could not show the file preview</string>
+    <string name="demo_prepare_error">Could not prepare the demo file</string>
+    <string name="name_unavailable">Original file name unavailable</string>
+    <string name="source_name_invalid">The file name is too long or contains invalid characters. Rename the file and try again.</string>
+    <string name="import_reading">Reading QR files on this device…</string>
+    <string name="import_empty">No QR codes found in the file</string>
+    <string name="import_unrecognized">QR codes found: %1$d. None belong to a CryptoQR archive.</string>
+    <string name="import_read_error">Could not read QR file</string>
+    <string name="import_invalid">QR data invalid or incomplete. Check that the codes belong to the same printout.</string>
+    <string name="import_select">Choose a PDF, image or QR text file</string>
+    <string name="import_pdf_unreadable">Could not read the PDF</string>
+    <string name="import_pdf_limit">PDF import is limited to 50 pages</string>
+    <string name="import_image_unreadable">Could not read the image</string>
+    <string name="import_image_format">Unsupported or unreadable image format</string>
+    <string name="import_text_unreadable">Could not read the text file</string>
+    <string name="import_text_limit">Text file too large</string>
+    <string name="demo_verified">Original text restored and checksum verified.</string>
+    <string name="codes_read">Read %1$d of %2$d codes</string>
+    <string name="scan_complete">QR blocks complete. Enter your password to verify the archive.</string>
+    <string name="file_too_large">File too large</string>
+    <string name="too_many_pages">Maximum of 50 printed pages</string>
+    <string name="scan_aim">Hold the QR code steady inside the frame</string>
+    <string name="scan_done">Done</string>
+    <string name="camera_unavailable">Camera unavailable</string>
+    <string name="scan_limit">400 codes scanned. Tap Done.</string>
+    <string name="scan_accepted">Scanned ✓</string>
+    <string name="scan_duplicate">Already scanned</string>
+    <string name="preview_heading">A4 print preview ›</string>
+    <string name="preview_empty">Select a file to see the layout</string>
+    <string name="preview_counts">Data codes: %1$d · Spare: %2$d\nCodes: %3$d · Pages: %4$d</string>
+    <string name="preview_edge">QR code width %1$.1f mm</string>
+    <string name="preview_dense">%1$s · Test print recommended</string>
+    <string name="preview_description">Open print preview. Grid %1$s. %2$s. %3$s</string>
+    <string name="previous_page">Previous page</string>
+    <string name="next_page">Next page</string>
+    <string name="page_number">Page %1$d of %2$d</string>
+    <string name="preview_grid">A4 grid %1$s</string>
+    <string name="preview_legend">D = Data code · S = Spare code</string>
+    <string name="preview_data_mark">D</string>
+    <string name="preview_spare_mark">S</string>
+    <string name="preview_title">A4 print preview</string>
+    <string name="pdf_matrix_error">Unexpected QR matrix</string>
+    <string name="pdf_spare">Spare %1$d/%2$d</string>
+    <string name="pdf_data">Data %1$d/%2$d</string>
+    <string name="pdf_format">Open format: KRYPTOFORMAT-v%1$s.en.md and QR-FORMAT-v%1$s.en.md</string>
+    <string name="pdf_heading">CryptoQR %1$s | Encrypted archive</string>
+    <string name="pdf_page">Page %1$d/%2$d | Codes: %3$d | Spare codes per group: %4$d</string>
+    <string name="pdf_crypto">Argon2id v0x13: 64 MiB, t=3, p=4, NFC/UTF-8 | AES-256-GCM</string>
+    <string name="pdf_parameters">zlib/DEFLATE | Nonce 12 B | Tag 16 B | AAD: 48-byte header</string>
+    <string name="demo_contents">CryptoQR – Sample file\nCreated with CryptoQR %1$s\n\nRelease notes\n0.8.0 – Choose a language, check your password and see where files were saved.\n0.7.0 – QR shield and dark mode.\n0.6.1 – demo.txt as a sample input file.\n0.6.0 – A4 preview with six grid layouts.\n\nTo try it, create a QR PDF with your own password. Under “Decrypt”, select the PDF and enter your password. The restored text file will contain this text.\n\nhttps://github.com/g3orgs/CryptoCR\n</string>
+    <string-array name="reserve_labels">
+        <item>None</item>
+        <item>1 per group</item>
+        <item>2 per group</item>
+    </string-array>
+    <plurals name="new_codes">
+        <item quantity="one">%d new code</item>
+        <item quantity="other">%d new codes</item>
+    </plurals>
+</resources>

@@ -1,6 +1,7 @@
 package org.cryptoqr.android;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -48,6 +49,11 @@ public final class ContinuousScanActivity extends Activity {
     private final Runnable clearFeedback = () -> feedback.setVisibility(View.INVISIBLE);
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AppLanguage.attach(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         AppTheme.apply(this);
         super.onCreate(savedInstanceState);
@@ -78,7 +84,7 @@ public final class ContinuousScanActivity extends Activity {
         scanner = new DecoratedBarcodeView(this);
         scanner.setDecoderFactory(new DefaultDecoderFactory(
                 Collections.singletonList(BarcodeFormat.QR_CODE)));
-        scanner.setStatusText("QR-Code ruhig im Suchfeld halten");
+        scanner.setStatusText(getString(R.string.scan_aim));
         root.addView(scanner, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout top = new LinearLayout(this);
@@ -86,7 +92,7 @@ public final class ContinuousScanActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(12), dp(4), dp(12), dp(4));
         top.setBackgroundColor(theme.surface);
-        top.addView(AppChrome.iconButton(this, R.drawable.ic_back, "Zurück", this::returnFrames),
+        top.addView(AppChrome.iconButton(this, R.drawable.ic_back, getString(R.string.back), this::returnFrames),
                 dp(48), dp(48));
         count = new TextView(this);
         count.setPaddingRelative(dp(12), 0, dp(6), 0);
@@ -96,7 +102,7 @@ public final class ContinuousScanActivity extends Activity {
         updateCount();
         top.addView(count, new LinearLayout.LayoutParams(0, -2, 1));
         Button finish = new Button(this);
-        finish.setText("Fertig");
+        finish.setText(getString(R.string.scan_done));
         finish.setAllCaps(false);
         finish.setTextColor(theme.onAccent);
         finish.setBackground(rounded(theme.accent));
@@ -123,7 +129,7 @@ public final class ContinuousScanActivity extends Activity {
             @Override public void previewStopped() { }
             @Override public void cameraClosed() { }
             @Override public void cameraError(Exception error) {
-                runOnUiThread(() -> showFeedback("Kamera nicht verfügbar", false));
+                runOnUiThread(() -> showFeedback(getString(R.string.camera_unavailable), false));
             }
         });
         scanner.decodeContinuous(new BarcodeCallback() {
@@ -140,7 +146,7 @@ public final class ContinuousScanActivity extends Activity {
                 || value.startsWith("CQD1"))) return;
         String key = value.substring(0, 43);
         if (frames.size() >= MAX_SESSION_CODES && !knownKeys.contains(key)) {
-            showFeedback("400 Codes erreicht – Fertig drücken", false);
+            showFeedback(getString(R.string.scan_limit), false);
             return;
         }
         boolean added = knownKeys.add(key);
@@ -148,7 +154,7 @@ public final class ContinuousScanActivity extends Activity {
         long now = SystemClock.elapsedRealtime();
         if (added) {
             updateCount();
-            showFeedback("Erfasst ✓", true);
+            showFeedback(getString(R.string.scan_accepted), true);
             if (value.startsWith("CQR1") || value.startsWith("CQR2")) {
                 try {
                     if (collector.add(value) != null) {
@@ -160,7 +166,7 @@ public final class ContinuousScanActivity extends Activity {
                 }
             }
         } else if (!value.equals(lastFeedbackCode) || now - lastFeedbackAt > 1500) {
-            showFeedback("Bereits erfasst", false);
+            showFeedback(getString(R.string.scan_duplicate), false);
         } else {
             return;
         }
@@ -169,7 +175,7 @@ public final class ContinuousScanActivity extends Activity {
     }
 
     private void updateCount() {
-        count.setText(frames.size() + (frames.size() == 1 ? " neuer Code" : " neue Codes"));
+        count.setText(getResources().getQuantityString(R.plurals.new_codes, frames.size(), frames.size()));
     }
 
     private void showFeedback(String message, boolean fresh) {
@@ -206,7 +212,7 @@ public final class ContinuousScanActivity extends Activity {
         try {
             scanner.resume();
         } catch (RuntimeException error) {
-            showFeedback("Kamera nicht verfügbar", false);
+            showFeedback(getString(R.string.camera_unavailable), false);
         }
     }
 

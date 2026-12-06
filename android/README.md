@@ -1,5 +1,7 @@
 # Android-Prototyp
 
+**Deutsch** · [English](README.en.md)
+
 **Nicht produktiver CQR2-Teststand:** Die App kann eine beliebige Datei bytegenau einschließlich Originaldateiname in ein verschlüsseltes QR-PDF exportieren. Beim Import setzt sie CQR2- oder ältere CQR1-Blöcke aus Kamera, PDF, Bildern oder QR-Texten zusammen und speichert die entschlüsselte Originaldatei im gewählten Ordner. Die Reihenfolge der Codes ist beliebig; pro Gruppe können je nach Reserveprofil null, ein oder zwei Codes fehlen. Der ältere unverschlüsselte CQD1-Demotest bleibt separat. Der PDF-Export und -Import sind auf 50 Seiten begrenzt. **Die Implementierung wurde noch nicht unabhängig sicherheitsgeprüft; keine echten Geheimnisse als einziges Backup damit aufbewahren.**
 
 ## Bauen
@@ -18,7 +20,7 @@ java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
 
 ## Frühere Teststände
 
-Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für 0.7.0](../README.md) beschreibt den aktuellen Funktionsumfang.
+Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für 0.8.0](../README.md) beschreibt den aktuellen Funktionsumfang.
 
 Für die frühere CQR1-Vorschau zählte `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das damalige CQD1-Demo-PDF enthielt den ausgewählten Text **im Klartext**.
 
@@ -49,3 +51,9 @@ Version 0.4.6 ordnet Startseite, Verschlüsseln und Entschlüsseln kompakt ohne 
 Version 0.5.0 verwendet einen über Androids Ordnerauswahl dauerhaft freigegebenen Speicherordner für verschlüsselte QR-PDFs, wiederhergestellte Dateien und Diagnoseprotokolle. Beim Auswählen wird die echte Diagnose-Datei im Ordner angelegt und beschrieben; bei fehlendem Zugriff bleibt das private App-Protokoll erhalten und die Oberfläche zeigt den Fehler. Gleichnamige Ausgaben erhalten einen Zähler statt bestehende Dateien zu überschreiben. Die `.cqr`-Erstellung, das unverschlüsselte Test-PDF und die einzelne Systemkamera-Aufnahme sind aus der Oberfläche entfernt; `.cqr`-Import und der fortlaufende Scanner bleiben. Die erzeugten PDFs sind derzeit normale PDFs und beanspruchen keine PDF/A-Konformität; eine PDF/A-Version muss separat erzeugt und mit einem Validator geprüft werden.
 
 Version 0.5.1 beginnt jeden PDF-/Bildimport mit einer neuen QR-Sammelliste. Ein zuvor vollständig gescanntes Archiv kann dadurch die neu erkannten Codes nicht mehr stillschweigend übergehen. Die Kennworteingabe startet erst nach dem Einlesen der importierten Codes. Der separate `.cqr`-Import wurde aus der Oberfläche entfernt. Diese Änderung wurde ohne Hardwaregerät geprüft.
+
+## Sprachen und Dokumentation pflegen
+
+Für eine weitere Sprache den Eintrag in `app/src/main/res/xml/locale_config.xml` und die übersetzten Texte, Pluralformen und Listen in `values-<Sprache>` ergänzen. App und Android-Sprachauswahl lesen dieselbe Liste. Bei neuen Schriftsystemen die PDF-Beschriftung mit der eingebetteten Schrift prüfen. Bei Änderungen an Abläufen, Formaten oder Releases beide Anleitungen gemeinsam aktualisieren. Bei einer geänderten Startseite beide Screenshots erneuern. Der GitHub-Dokumentationstest prüft Sprachverweise, lokale Links und die Releaseversion. Lokal im Projektverzeichnis mit `python3 tests/check_documentation.py` ausführen.
+
+Mit `bash gradlew :app:testDebugUnitTest` im Android-Verzeichnis laufen die JUnit- und Robolectric-Tests auf dem Entwicklungsrechner. Der separate Formatvergleich startet im Projektverzeichnis mit `python3 tests/check_android_vectors.py /pfad/zu/bcprov.jar /pfad/zum/jdk`.

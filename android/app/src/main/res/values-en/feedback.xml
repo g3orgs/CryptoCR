@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_encrypt_password">Encrypt QR PDF</string>
+    <string name="feedback_decrypt_password">Decrypt QR archive</string>
+    <string name="feedback_encrypting">Encrypting the file and saving the QR PDF …</string>
+    <string name="feedback_decrypting">Verifying, decrypting and saving the file …</string>
+    <string name="feedback_encrypted">File encrypted. PDF saved to\n%1$s\nKeep your password safe. You need it to decrypt this file.</string>
+    <string name="feedback_decrypted">File decrypted and saved to\n%1$s</string>
+    <string name="feedback_interrupted">Operation interrupted. Check the output folder before trying again.</string>
+    <string name="feedback_auth_error">Authentication failed. The password is incorrect or the archive data has changed. Check the password and try another copy if needed.</string>
+    <string name="feedback_unsupported">Unsupported archive. Its format identifier, version or cryptographic parameters are unknown.</string>
+    <string name="feedback_corrupt">The archive is damaged or incomplete. Read the QR codes again or use another copy.</string>
+    <string name="feedback_crypto_unavailable">AES-GCM is unavailable on this device.</string>
+    <string name="feedback_crypto_parameters">The device’s cryptography provider rejected the AES key or GCM parameters.</string>
+    <string name="feedback_crypto_failure">The device’s cryptography provider could not complete the operation.</string>
+    <string name="feedback_input_error">Could not read the source file. Select it again.</string>
+    <string name="feedback_input_limit">The source file exceeds the 1 MB limit.</string>
+    <string name="feedback_page_limit">The file needs more than 50 printed pages. Choose a denser grid or a smaller file.</string>
+    <string name="feedback_no_write_access">Write access is missing. Select the output folder again in Settings.</string>
+    <string name="feedback_storage_error">Could not save the file. Check free space and access to the output folder.</string>
+    <string name="feedback_export_error">Could not create the QR PDF. See the diagnostic log for details.</string>
+    <string name="feedback_restore_error">Could not restore the file. See the diagnostic log for details.</string>
+    <string name="feedback_folder_none">No output folder selected</string>
+    <string name="feedback_folder_selected">Output folder: %1$s</string>
+    <string name="feedback_storage_internal">Internal storage</string>
+    <string name="feedback_filename_invalid">Invalid file name</string>
+    <string name="feedback_folder_list_error">Could not read the folder contents</string>
+    <string name="feedback_filename_exhausted">Too many files with the same name</string>
+</resources>

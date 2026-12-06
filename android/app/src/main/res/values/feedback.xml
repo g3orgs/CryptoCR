@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_encrypt_password">QR-PDF verschlüsseln</string>
+    <string name="feedback_decrypt_password">QR-Archiv entschlüsseln</string>
+    <string name="feedback_encrypting">Datei wird verschlüsselt und als QR-PDF gespeichert …</string>
+    <string name="feedback_decrypting">Archiv wird geprüft, entschlüsselt und gespeichert …</string>
+    <string name="feedback_encrypted">Datei verschlüsselt. PDF gespeichert unter\n%1$s\nBewahre dein Kennwort auf. Ohne das Kennwort kannst du die Datei nicht entschlüsseln.</string>
+    <string name="feedback_decrypted">Datei entschlüsselt und gespeichert unter\n%1$s</string>
+    <string name="feedback_interrupted">Vorgang unterbrochen. Prüfe den Speicherordner, bevor du es erneut versuchst.</string>
+    <string name="feedback_auth_error">Echtheitsprüfung fehlgeschlagen. Das Kennwort ist falsch oder die Archivdaten wurden verändert. Prüfe das Kennwort und verwende bei Bedarf eine andere Kopie.</string>
+    <string name="feedback_unsupported">Archiv nicht unterstützt. Die Formatkennung, Version oder Kryptoparameter sind unbekannt.</string>
+    <string name="feedback_corrupt">Archiv beschädigt oder unvollständig. Lies die QR-Codes erneut ein oder verwende eine andere Kopie.</string>
+    <string name="feedback_crypto_unavailable">AES-GCM ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="feedback_crypto_parameters">Der Kryptografieanbieter des Geräts hat den AES-Schlüssel oder die GCM-Parameter abgelehnt.</string>
+    <string name="feedback_crypto_failure">Der Kryptografieanbieter des Geräts konnte den Vorgang nicht abschließen.</string>
+    <string name="feedback_input_error">Quelldatei nicht lesbar. Wähle die Datei erneut aus.</string>
+    <string name="feedback_input_limit">Die Quelldatei überschreitet die Grenze von 1 MB.</string>
+    <string name="feedback_page_limit">Die Datei benötigt mehr als 50 Druckseiten. Wähle ein dichteres Raster oder eine kleinere Datei.</string>
+    <string name="feedback_no_write_access">Schreibzugriff fehlt. Wähle den Speicherordner in den Einstellungen erneut aus.</string>
+    <string name="feedback_storage_error">Speichern fehlgeschlagen. Prüfe den freien Speicherplatz und den Zugriff auf den Zielordner.</string>
+    <string name="feedback_export_error">QR-PDF konnte nicht erstellt werden. Einzelheiten stehen im Diagnoseprotokoll.</string>
+    <string name="feedback_restore_error">Datei konnte nicht wiederhergestellt werden. Einzelheiten stehen im Diagnoseprotokoll.</string>
+    <string name="feedback_folder_none">Kein Speicherordner gewählt</string>
+    <string name="feedback_folder_selected">Speicherordner: %1$s</string>
+    <string name="feedback_storage_internal">Interner Speicher</string>
+    <string name="feedback_filename_invalid">Ungültiger Dateiname</string>
+    <string name="feedback_folder_list_error">Ordnerinhalt nicht lesbar</string>
+    <string name="feedback_filename_exhausted">Zu viele Dateien mit gleichem Namen</string>
+</resources>

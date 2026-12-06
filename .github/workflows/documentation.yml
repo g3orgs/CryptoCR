@@ -1,0 +1,20 @@
+name: Bilingual documentation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check language pairs, versions and links
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            python3 tests/check_documentation.py --base "$BASE"
+          else
+            python3 tests/check_documentation.py
+          fi

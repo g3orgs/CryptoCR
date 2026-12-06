@@ -35,8 +35,8 @@ public final class CqrArchiveVectorCheck {
         try {
             CqrArchive.decrypt(archive, password);
             throw new AssertionError("Invalid archive accepted");
-        } catch (IllegalArgumentException expected) {
-            // Header, GCM tag, or authenticated data rejected it.
+        } catch (CqrArchive.AuthenticationException expected) {
+            // Salt, nonce, ciphertext and wrong-password failures must look the same.
         }
     }
 

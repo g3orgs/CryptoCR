@@ -1,5 +1,7 @@
 # CryptoQR: offenes Papierarchiv (Entwurf 0.1)
 
+**Deutsch** · [English](FORMAT-ENTWURF.en.md)
+
 Status: Architekturentwurf, **noch kein freigegebenes Sicherheitsformat**. Vor dem Einsatz mit echten Zugangsdaten müssen Format, Kryptobibliotheken und Implementierung geprüft werden.
 
 Der kryptografische Archivkern ist in [KRYPTOFORMAT-v1.md](KRYPTOFORMAT-v1.md) bytegenau festgelegt. Bei Abweichungen gilt diese separate Beschreibung für die Archivbytes. Dieses Dokument beschreibt darüber hinaus QR-Transport und Bedienablauf.

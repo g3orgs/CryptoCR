@@ -1,5 +1,7 @@
 # CryptoQR-Logo
 
+**Deutsch** · [English](CryptoQR-Logo.en.md)
+
 Das transparente Original liegt in [CryptoQR-Logo.png](CryptoQR-Logo.png). Die App verwendet eine verkleinerte Fassung für die Startseite und das Android-App-Symbol.
 
 ## Bildentwurf

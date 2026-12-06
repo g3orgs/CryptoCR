@@ -1,5 +1,7 @@
 # CryptoQR CQR2: Archiv mit verschlüsseltem Originaldateinamen
 
+**Deutsch** · [English](KRYPTOFORMAT-v2.en.md)
+
 Status: versionierte **Testformatspezifikation**. CQR2 erweitert CQR1 um den ursprünglichen Dateinamen. Es ist noch nicht unabhängig sicherheitsgeprüft.
 
 ## Archivbytes

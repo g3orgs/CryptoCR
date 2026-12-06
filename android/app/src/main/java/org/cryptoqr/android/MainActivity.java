@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -20,7 +21,6 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -39,8 +39,10 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /** Local encrypted QR-PDF export and archive recovery workflow. */
 public final class MainActivity extends Activity {
@@ -53,9 +55,10 @@ public final class MainActivity extends Activity {
     private static final int PICK_DEMO_FOLDER = 12;
     private static final int SETTINGS = 3;
     private static final int ABOUT = 4;
-    private static final String[] RESERVE_LABELS = {"Keine", "1 je Gruppe", "2 je Gruppe"};
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final LinkedHashSet<CqrArchive.Password> passwordJobs = new LinkedHashSet<>();
+    private PasswordPrompt passwordPrompt;
     private Spinner gridPicker;
     private Spinner reserve;
     private PrintPreview preview;
@@ -69,9 +72,13 @@ public final class MainActivity extends Activity {
     private final CqrCollector cqr = new CqrCollector();
     private final LinkedHashSet<String> knownScanKeys = new LinkedHashSet<>();
     private TextView scanState;
+    private int scanRevision;
     private TextView restoredText;
     private Button exportEncryptedPdf;
     private Button unlockQr;
+    private Button scanCamera, importCodes, clearCodes;
+    private final OperationFeedback encryptFeedback = new OperationFeedback();
+    private final OperationFeedback decryptFeedback = new OperationFeedback();
     private Uri selectedUri;
     private String sourceName;
     private byte[] readyArchive;
@@ -79,6 +86,11 @@ public final class MainActivity extends Activity {
     private Runnable removeSystemBack;
     private int gridChoice = PrintGrid.TWO_BY_FOUR.ordinal();
     private int reserveChoice = 1;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AppLanguage.attach(base));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,6 +102,8 @@ public final class MainActivity extends Activity {
         DiagnosticLog.record("MAIN_CREATE restored=" + (savedInstanceState != null));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (savedInstanceState != null) {
+            encryptFeedback.restore(savedInstanceState, "encryptFeedback");
+            decryptFeedback.restore(savedInstanceState, "decryptFeedback");
             screen = savedInstanceState.getInt("activeScreen", 0);
             String selected = savedInstanceState.getString("selectedUri");
             if (selected != null) selectedUri = Uri.parse(selected);
@@ -120,7 +134,7 @@ public final class MainActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         int touch = dp(48);
         if (screen != 0) {
-            bar.addView(AppChrome.iconButton(this, R.drawable.ic_back, "Zurück", this::navigateUp),
+            bar.addView(AppChrome.iconButton(this, R.drawable.ic_back, getString(R.string.back), this::navigateUp),
                     touch, touch);
         }
         if (screen == 0) {
@@ -135,15 +149,15 @@ public final class MainActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
         if (screen != 0) titles.setPaddingRelative(dp(12), 0, 0, 0);
         titles.addView(label(title, 22, true, palette.text));
-        titles.addView(label("Version " + appVersion(), screen == 0 ? 10 : 11, false, palette.muted));
+        titles.addView(label(getString(R.string.version_label, appVersion()), screen == 0 ? 10 : 11, false, palette.muted));
         bar.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         if (screen == 0) {
             LinearLayout.LayoutParams switchSize = new LinearLayout.LayoutParams(touch, touch);
             switchSize.setMarginEnd(dp(6));
             bar.addView(AppChrome.iconButton(this, palette.dark ? R.drawable.ic_sun : R.drawable.ic_moon,
-                    palette.dark ? "Helles Design aktivieren" : "Dunkles Design aktivieren",
+                    palette.dark ? getString(R.string.theme_light) : getString(R.string.theme_dark),
                     this::toggleTheme), switchSize);
-            bar.addView(AppChrome.iconButton(this, R.drawable.ic_settings, "Einstellungen",
+            bar.addView(AppChrome.iconButton(this, R.drawable.ic_settings, getString(R.string.settings),
                     this::showSettings), touch, touch);
         }
         if (removeSystemBack != null) removeSystemBack.run();
@@ -163,51 +177,50 @@ public final class MainActivity extends Activity {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException error) {
-            return "unbekannt";
+            return getString(R.string.unknown);
         }
     }
 
     private void showHome() {
         screen = 0;
         LinearLayout content = newPage("CryptoQR");
-        addActionCard(content, "Verschlüsseln", "Datei und Druckseiten vorbereiten",
+        addActionCard(content, getString(R.string.encrypt), getString(R.string.encrypt_summary),
                 palette.lavender, this::showEncrypt);
-        addActionCard(content, "Entschlüsseln", "QR-Codes scannen oder Datei laden",
+        addActionCard(content, getString(R.string.decrypt), getString(R.string.decrypt_summary),
                 palette.mint, this::showDecrypt);
     }
 
     private void showSettings() {
         screen = SETTINGS;
-        LinearLayout content = newPage("Einstellungen");
+        LinearLayout content = newPage(getString(R.string.settings));
+        addStyledButton(content, AppLanguage.label(this), false, 10, () -> AppLanguage.choose(this, this::showSettings));
         TextView folder = label(OutputFolder.label(this), 12, true, palette.accent);
         folder.setSingleLine(true);
         folder.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         addWithTopMargin(content, folder, 14);
-        addStyledButton(content, "Speicherordner wählen", false, 6,
+        addStyledButton(content, getString(R.string.folder_choose), false, 6,
                 this::chooseOutputFolder);
         String logName = DiagnosticLog.externalName();
         TextView diagnostic = label(logName == null
-                ? "Diagnose nur app-intern – Ordnerzugriff prüfen"
-                : "Diagnose: " + logName, 11, false, palette.muted);
+                ? getString(R.string.diagnostic_private)
+                : getString(R.string.diagnostic_name, logName), 11, false, palette.muted);
         diagnostic.setSingleLine(true);
         diagnostic.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         addWithTopMargin(content, diagnostic, 10);
-        addStyledButton(content, "Diagnose teilen", false, 8, this::shareDiagnosticLog);
+        addStyledButton(content, getString(R.string.diagnostic_share), false, 8, this::shareDiagnosticLog);
         if (!CrashRecorder.last(this).isEmpty()) {
-            addStyledButton(content, "Letzten Absturz anzeigen", false, 8,
+            addStyledButton(content, getString(R.string.crash_last), false, 8,
                     this::showLastCrash);
         }
-        addStyledButton(content, "Über CryptoQR", false, 12, this::showAbout);
+        addStyledButton(content, getString(R.string.about), false, 12, this::showAbout);
     }
 
     private void showAbout() {
         screen = ABOUT;
-        LinearLayout content = newPage("Über CryptoQR");
+        LinearLayout content = newPage(getString(R.string.about));
         LinearLayout info = card(palette.lavender);
-        info.addView(label("CryptoQR erstellt druckbare QR-PDFs aus deinen Dateien.", 17, true, palette.text));
-        addWithTopMargin(info, label("Dein Kennwort schützt Dateiname und Inhalt. "
-                + "Zum Wiederherstellen scannst du den Ausdruck oder öffnest das QR-PDF "
-                + "und gibst dein Kennwort ein.", 15, false, palette.text), 8);
+        info.addView(label(getString(R.string.about_heading), 17, true, palette.text));
+        addWithTopMargin(info, label(getString(R.string.about_body), 15, false, palette.text), 8);
         addWithTopMargin(content, info, 12);
     }
 
@@ -217,8 +230,8 @@ public final class MainActivity extends Activity {
         report.setPadding(dp(16), dp(12), dp(16), dp(12));
         ScrollView reportScroll = new ScrollView(this);
         reportScroll.addView(report);
-        new AlertDialog.Builder(this).setTitle("Absturzdiagnose")
-                .setView(reportScroll).setPositiveButton("Schließen", null).show();
+        new AlertDialog.Builder(this).setTitle(getString(R.string.crash_report))
+                .setView(reportScroll).setPositiveButton(getString(R.string.close), null).show();
     }
 
     private void chooseOutputFolder() {
@@ -235,11 +248,10 @@ public final class MainActivity extends Activity {
 
     private boolean requireOutputFolder() {
         if (OutputFolder.selected(this) != null) return true;
-        new AlertDialog.Builder(this).setTitle("Speicherordner fehlt")
-                .setMessage("Wähle einen Ordner für QR-PDFs, wiederhergestellte Dateien "
-                        + "und das Diagnoseprotokoll.")
-                .setNegativeButton("Abbrechen", null)
-                .setPositiveButton("Ordner wählen", (dialog, button) -> chooseOutputFolder())
+        new AlertDialog.Builder(this).setTitle(getString(R.string.folder_missing))
+                .setMessage(getString(R.string.folder_purpose))
+                .setNegativeButton(getString(R.string.cancel), null)
+                .setPositiveButton(getString(R.string.choose_folder), (dialog, button) -> chooseOutputFolder())
                 .show();
         return false;
     }
@@ -249,15 +261,15 @@ public final class MainActivity extends Activity {
         share.setType("text/plain");
         share.putExtra(Intent.EXTRA_TEXT, DiagnosticLog.read());
         try {
-            startActivity(Intent.createChooser(share, "CryptoQR-Diagnose teilen"));
+            startActivity(Intent.createChooser(share, getString(R.string.share_title)));
         } catch (RuntimeException error) {
-            Toast.makeText(this, "Keine App zum Teilen verfügbar", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.share_unavailable), Toast.LENGTH_LONG).show();
         }
     }
 
     private void showEncrypt() {
         screen = 1;
-        LinearLayout content = newPage("Verschlüsseln");
+        LinearLayout content = newPage(getString(R.string.encrypt));
         LinearLayout form = content;
         LinearLayout proof = content;
         android.content.res.Configuration config = getResources().getConfiguration();
@@ -272,14 +284,14 @@ public final class MainActivity extends Activity {
             columns.addView(proof, new LinearLayout.LayoutParams(0, -2, 1));
             content.addView(columns);
         }
-        state = label(sourceName == null ? "Noch keine Datei gewählt" : sourceName,
+        state = label(sourceName == null ? getString(R.string.no_file) : sourceName,
                 14, false, palette.text);
         state.setSingleLine(true);
         state.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         addWithTopMargin(form, state, 6);
         LinearLayout sourceActions = new LinearLayout(this);
-        pickSourceButton = styledButton("Datei auswählen", false, this::pickFile);
-        demoSourceButton = styledButton("demo.txt erzeugen", false, this::createDemoFile);
+        pickSourceButton = styledButton(getString(R.string.select_file), false, this::pickFile);
+        demoSourceButton = styledButton(getString(R.string.create_demo), false, this::createDemoFile);
         pickSourceButton.setEnabled(!loadingSource);
         demoSourceButton.setEnabled(!loadingSource);
         sourceActions.addView(pickSourceButton, new LinearLayout.LayoutParams(0, -2, 1));
@@ -289,14 +301,15 @@ public final class MainActivity extends Activity {
         addWithTopMargin(form, sourceActions, 4);
 
         LinearLayout options = new LinearLayout(this);
-        gridPicker = printOption(options, "A4-Raster", PrintGrid.values(), gridChoice);
-        reserve = printOption(options, "Ausfallschutz", RESERVE_LABELS, reserveChoice);
+        gridPicker = printOption(options, getString(R.string.print_grid), PrintGrid.values(), gridChoice);
+        reserve = printOption(options, getString(R.string.redundancy), getResources().getStringArray(R.array.reserve_labels), reserveChoice);
         addWithTopMargin(form, options, 8);
 
         preview = new PrintPreview(this);
         addWithTopMargin(proof, preview, 6);
         exportEncryptedPdf = addStyledButton(proof,
-                "Verschlüsseltes QR-PDF erstellen", true, 8, this::createEncryptedPdf);
+                getString(R.string.export_button), true, 8, this::createEncryptedPdf);
+        encryptFeedback.attach(content, palette);
         gridPicker.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
         reserve.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
         updatePages();
@@ -321,42 +334,48 @@ public final class MainActivity extends Activity {
 
     private void showDecrypt() {
         screen = 2;
-        LinearLayout content = newPage("Entschlüsseln");
-        addStyledButton(content, "QR-Codes fortlaufend scannen", true, 8,
+        LinearLayout content = newPage(getString(R.string.decrypt));
+        scanCamera = addStyledButton(content, getString(R.string.live_scan), true, 8,
                 this::startCameraScan);
-        addStyledButton(content, "PDF oder Bilder wählen", false, 8, this::pickQrFiles);
+        importCodes = addStyledButton(content, getString(R.string.choose_qr), false, 8, this::pickQrFiles);
 
         LinearLayout progress = card(palette.mint);
-        progress.addView(label("EINGELESENE CODES", 11, true, palette.accent));
-        scanState = label(demo.collected() == 0 ? "Noch keine Codes gelesen"
-                : demo.collected() + " von " + demo.total() + " Blöcken gelesen",
-                20, true, palette.text);
+        progress.addView(label(getString(R.string.scanned_codes), 11, true, palette.accent));
+        String scanSummary = getString(R.string.no_codes);
+        if (readyArchive != null) scanSummary = getString(R.string.scan_complete);
+        else if (cqr.collected() > 0) scanSummary = getString(R.string.codes_read, cqr.collected(), cqr.total());
+        else if (demo.collected() > 0) scanSummary = getString(R.string.blocks_read, demo.collected(), demo.total());
+        scanState = label(scanSummary, 20, true, palette.text);
         addWithTopMargin(progress, scanState, 3);
         addWithTopMargin(content, progress, 10);
-        unlockQr = addStyledButton(content, "QR-Archiv mit Kennwort öffnen", true,
+        unlockQr = addStyledButton(content, getString(R.string.unlock_button), true,
                 8, this::unlockReadyQr);
         unlockQr.setVisibility(readyArchive == null ? View.GONE : View.VISIBLE);
+        decryptFeedback.attach(content, palette);
         restoredText = label("", 13, false, palette.text);
         restoredText.setMaxLines(2);
         restoredText.setEllipsize(TextUtils.TruncateAt.END);
         restoredText.setTextIsSelectable(true);
         restoredText.setVisibility(View.GONE);
         restoredText.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Wiederhergestellter Testtext")
-                .setMessage(restoredText.getText()).setPositiveButton("Schließen", null).show());
+                .setTitle(getString(R.string.restored_demo_title))
+                .setMessage(restoredText.getText()).setPositiveButton(getString(R.string.close), null).show());
         addWithTopMargin(content, restoredText, 8);
-        addStyledButton(content, "Scanliste leeren", false, 8, this::clearScan);
+        clearCodes = addStyledButton(content, getString(R.string.scan_clear), false, 8, this::clearScan);
+        updateDecryptButtons();
     }
 
     private void clearScan() {
-            demo.clear();
-            cqr.clear();
-            knownScanKeys.clear();
-            readyArchive = null;
-            scanState.setText("Noch keine Codes gelesen");
-            restoredText.setText("");
-            restoredText.setVisibility(View.GONE);
-            unlockQr.setVisibility(View.GONE);
+        scanRevision++;
+        decryptFeedback.clear();
+        demo.clear();
+        cqr.clear();
+        knownScanKeys.clear();
+        readyArchive = null;
+        scanState.setText(getString(R.string.no_codes));
+        restoredText.setText("");
+        restoredText.setVisibility(View.GONE);
+        unlockQr.setVisibility(View.GONE);
     }
 
     private TextView label(String value, int sp, boolean bold, int color) {
@@ -425,6 +444,8 @@ public final class MainActivity extends Activity {
     }
 
     private void navigateUp() {
+        if (screen == 2) scanRevision++;
+        clearPasswords();
         if (screen == ABOUT) showSettings();
         else showHome();
     }
@@ -432,6 +453,8 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putInt("activeScreen", screen);
+        encryptFeedback.save(state, "encryptFeedback");
+        decryptFeedback.save(state, "decryptFeedback");
         if (selectedUri != null) state.putString("selectedUri", selectedUri.toString());
         if (sourceName != null) state.putString("sourceName", sourceName);
         if (rawBytes != null) state.putLong("rawBytes", rawBytes);
@@ -460,18 +483,10 @@ public final class MainActivity extends Activity {
     }
 
     private Uri writeDemoFile() throws IOException {
-        String text = "CryptoQR – Beispieldatei\n"
-                + "Erstellt mit CryptoQR " + appVersion() + "\n\n"
-                + "Versionshinweise\n"
-                + "0.7.0 – QR-Schild und Dunkelmodus.\n"
-                + "0.6.1 – demo.txt als Quelldatei.\n"
-                + "0.6.0 – A4-Vorschau mit sechs Rastern.\n\n"
-                + "Zum Testen ein QR-PDF mit eigenem Kennwort erstellen. "
-                + "Unter „Entschlüsseln“ das PDF auswählen und das Kennwort eingeben. "
-                + "Die wiederhergestellte Textdatei enthält wieder diesen Text.\n";
+        String text = getString(R.string.demo_contents, appVersion());
         OutputFolder.CreatedFile target = OutputFolder.create(this, "demo.txt", "text/plain");
         try (OutputStream output = getContentResolver().openOutputStream(target.uri, "wt")) {
-            if (output == null) throw new IOException("Demo-Datei nicht beschreibbar");
+            if (output == null) throw new IOException(getString(R.string.demo_not_writable));
             output.write(text.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException error) {
             OutputFolder.delete(this, target.uri);
@@ -481,110 +496,141 @@ public final class MainActivity extends Activity {
     }
 
     private void createEncryptedPdf() {
-        if (selectedUri == null || compressedBytes == null) return;
+        if (selectedUri == null || compressedBytes == null || encryptFeedback.busy()) return;
         if (!requireOutputFolder()) return;
         PrintGrid grid = (PrintGrid) gridPicker.getSelectedItem();
         int parity = reserve.getSelectedItemPosition();
         int pageCount = PageEstimator.planNamed(compressedBytes,
                 CqrArchive.fileNameByteLength(sourceName), grid, parity).pages;
         if (pageCount > 50) {
-            new AlertDialog.Builder(this).setTitle("Zu viele Druckseiten")
-                    .setMessage(pageCount + " Seiten wären nötig. Dieses Testprofil ist auf 50 Seiten begrenzt.")
-                    .setPositiveButton("OK", null).show();
+            encryptFeedback.error(R.string.feedback_page_limit);
             return;
         }
         Uri source = selectedUri;
         String originalName = sourceName;
-        showPasswordDialog("QR-PDF verschlüsseln", true, password -> {
-            exportEncryptedPdf.setEnabled(false);
-            worker.execute(() -> {
+        showPasswordDialog(getString(R.string.feedback_encrypt_password), true, password -> {
+            int ticket = encryptFeedback.start(R.string.feedback_encrypting);
+            updatePages();
+            runWithPassword(password, secret -> {
                 byte[] input = null;
                 byte[] archive = null;
                 OutputFolder.CreatedFile target = null;
+                CryptoFailure.Stage stage = CryptoFailure.Stage.READ;
                 try {
                     input = readLimited(source, CqrArchive.MAX_INPUT);
-                    archive = CqrArchive.encryptNamed(input, originalName, password);
+                    stage = CryptoFailure.Stage.ENCRYPT;
+                    archive = CqrArchive.encryptNamed(input, originalName, secret);
+                    secret.checkActive();
+                    stage = CryptoFailure.Stage.WRITE;
                     target = OutputFolder.create(this, "CryptoQR-CQR2.pdf", "application/pdf");
                     try (OutputStream output = getContentResolver().openOutputStream(target.uri, "wt")) {
-                        if (output == null) throw new IOException("PDF-Ziel nicht beschreibbar");
-                        DemoPdfWriter.writeEncrypted(archive, grid, parity, output);
+                        if (output == null) throw new IOException();
+                        DemoPdfWriter.writeEncrypted(MainActivity.this, archive, grid, parity, output);
                     }
-                    String savedName = target.name;
-                    runOnUiThread(() -> Toast.makeText(this,
-                            savedName + " gespeichert", Toast.LENGTH_LONG).show());
+                    String path = target.location(this);
+                    secret.finish();
+                    runOnUiThread(() -> {
+                        encryptFeedback.success(ticket, R.string.feedback_encrypted, path);
+                        if (screen == 1) updatePages();
+                    });
+                } catch (CancellationException canceled) {
+                    if (target != null) OutputFolder.delete(this, target.uri);
                 } catch (Exception error) {
                     if (target != null) OutputFolder.delete(this, target.uri);
                     DiagnosticLog.recordException("PDF_EXPORT_ERROR", error);
-                    runOnUiThread(() -> new AlertDialog.Builder(this)
-                            .setTitle("PDF konnte nicht gespeichert werden")
-                            .setMessage(error.getMessage()).setPositiveButton("OK", null).show());
+                    int reason = CryptoFailure.message(error, stage, true);
+                    runOnUiThread(() -> {
+                        encryptFeedback.error(ticket, reason);
+                        if (screen == 1) updatePages();
+                    });
                 } finally {
-                    Arrays.fill(password, '\0');
                     if (input != null) Arrays.fill(input, (byte) 0);
                     if (archive != null) Arrays.fill(archive, (byte) 0);
-                    runOnUiThread(() -> exportEncryptedPdf.setEnabled(true));
                 }
             });
         });
     }
 
     private void unlockReadyQr() {
-        if (readyArchive == null) return;
+        if (readyArchive == null || decryptFeedback.busy()) return;
         if (!requireOutputFolder()) return;
-        showPasswordDialog("QR-Archiv entschlüsseln", false, password -> {
-            byte[] archive = readyArchive;
-            worker.execute(() -> decryptAndSave(archive, password));
+        byte[] archive = readyArchive;
+        showPasswordDialog(getString(R.string.feedback_decrypt_password), false, password -> {
+            int ticket = decryptFeedback.start(R.string.feedback_decrypting);
+            updateDecryptButtons();
+            runWithPassword(password, secret -> decryptAndSave(archive, secret, ticket));
         });
     }
 
-    private void showPasswordDialog(String title, boolean confirm,
-                                    java.util.function.Consumer<char[]> accepted) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(12), dp(20), 0);
-        EditText first = new EditText(this);
-        first.setHint("Masterkennwort");
-        first.setInputType(129);
-        box.addView(first);
-        EditText second = null;
-        if (confirm) {
-            TextView guidance = label("Für Offline-Backups: mindestens 16 zufällige Zeichen "
-                    + "oder 6 zufällige Wörter. Ein selbst gewähltes kurzes Kennwort kann "
-                    + "trotz Argon2id erraten werden.", 14, false, palette.muted);
-            box.addView(guidance);
-            second = new EditText(this);
-            second.setHint("Masterkennwort wiederholen");
-            second.setInputType(129);
-            box.addView(second);
+    private void interruptCryptoFeedback() {
+        encryptFeedback.interrupt();
+        decryptFeedback.interrupt();
+        if (screen == 1 && exportEncryptedPdf != null) updatePages();
+        if (screen == 2 && unlockQr != null) updateDecryptButtons();
+    }
+
+    private void updateDecryptButtons() {
+        boolean enabled = !decryptFeedback.busy();
+        scanCamera.setEnabled(enabled);
+        importCodes.setEnabled(enabled);
+        unlockQr.setEnabled(enabled);
+        clearCodes.setEnabled(enabled);
+    }
+
+    private void showPasswordDialog(String title, boolean confirm, Consumer<CqrArchive.Password> accepted) {
+        if (isFinishing() || isDestroyed() || screen != (confirm ? 1 : 2)) return;
+        if (passwordPrompt != null) passwordPrompt.dismiss();
+        passwordPrompt = new PasswordPrompt(this, title, confirm, accepted, closed -> {
+            if (passwordPrompt == closed) passwordPrompt = null;
+        });
+        passwordPrompt.show();
+    }
+
+    private void runWithPassword(CqrArchive.Password password, Consumer<CqrArchive.Password> work) {
+        synchronized (passwordJobs) {
+            passwordJobs.add(password);
         }
-        EditText repeated = second;
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setView(box)
-                .setNegativeButton("Abbrechen", null)
-                .setPositiveButton("Weiter", null).create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    String value = first.getText().toString();
-                    if (value.isEmpty()) {
-                        first.setError("Kennwort fehlt");
-                        return;
-                    }
-                    if (confirm && !value.equals(repeated.getText().toString())) {
-                        repeated.setError("Kennwörter stimmen nicht überein");
-                        return;
-                    }
-                    char[] password = value.toCharArray();
-                    first.getText().clear();
-                    if (repeated != null) repeated.getText().clear();
-                    dialog.dismiss();
-                    accepted.accept(password);
-                }));
-        dialog.show();
+        try {
+            worker.execute(() -> {
+                try {
+                    password.checkActive();
+                    work.accept(password);
+                } catch (CancellationException ignored) {
+                    // The activity already cleared the password and reported cancellation.
+                } finally {
+                    forgetPassword(password);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException stopped) {
+            forgetPassword(password);
+            interruptCryptoFeedback();
+        }
+    }
+
+    private void forgetPassword(CqrArchive.Password password) {
+        password.close();
+        synchronized (passwordJobs) {
+            passwordJobs.remove(password);
+        }
+    }
+
+    private void clearPasswords() {
+        if (passwordPrompt != null) {
+            passwordPrompt.dismiss();
+            passwordPrompt = null;
+        }
+        boolean interrupted = false;
+        synchronized (passwordJobs) {
+            for (CqrArchive.Password password : passwordJobs) interrupted |= password.cancel();
+            passwordJobs.clear();
+        }
+        if (interrupted) interruptCryptoFeedback();
     }
 
     private void startCameraScan() {
         if (!requireOutputFolder()) return;
         if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            Toast.makeText(this, "Keine Kamera verfügbar – bitte Datei importieren", Toast.LENGTH_LONG).show();
+            decryptFeedback.error(R.string.camera_missing);
             return;
         }
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -592,13 +638,13 @@ public final class MainActivity extends Activity {
             return;
         }
         try {
+            scanRevision++;
             Intent scan = new Intent(this, ContinuousScanActivity.class);
             scan.putStringArrayListExtra(ContinuousScanActivity.EXTRA_KNOWN_KEYS,
                     new ArrayList<>(knownScanKeys));
             startActivityForResult(scan, LIVE_SCAN);
         } catch (RuntimeException error) {
-            Toast.makeText(this, "Kamera konnte nicht gestartet werden: " + error.getMessage(),
-                    Toast.LENGTH_LONG).show();
+            decryptFeedback.error(R.string.camera_start_failed);
         }
     }
 
@@ -612,8 +658,7 @@ public final class MainActivity extends Activity {
             if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
                 startCameraScan();
             } else {
-                Toast.makeText(this, "Kamerazugriff nicht erlaubt – bitte Datei importieren",
-                        Toast.LENGTH_LONG).show();
+                decryptFeedback.error(R.string.camera_denied);
             }
         }
     }
@@ -649,7 +694,7 @@ public final class MainActivity extends Activity {
                     int needed = Intent.FLAG_GRANT_READ_URI_PERMISSION
                             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
                     if ((grant & needed) != needed) {
-                        throw new SecurityException("Lese- und Schreibzugriff fehlen");
+                        throw new SecurityException(getString(R.string.folder_grant_missing));
                     }
                     getContentResolver().takePersistableUriPermission(tree, grant);
                     DiagnosticLog.useFolder(this, tree);
@@ -659,13 +704,15 @@ public final class MainActivity extends Activity {
                         createDemoFile();
                     } else {
                         if (screen == SETTINGS) showSettings();
-                        Toast.makeText(this, "Speicherordner geprüft und gespeichert",
+                        Toast.makeText(this, getString(R.string.folder_saved),
                                 Toast.LENGTH_LONG).show();
                     }
                 } catch (Exception error) {
                     DiagnosticLog.recordException("OUTPUT_FOLDER_ERROR", error);
-                    new AlertDialog.Builder(this).setTitle("Ordner nicht beschreibbar")
-                            .setMessage(error.getMessage()).setPositiveButton("OK", null).show();
+                    new AlertDialog.Builder(this).setTitle(R.string.folder_not_writable)
+                            .setMessage(error instanceof SecurityException ? R.string.feedback_no_write_access
+                                    : R.string.feedback_storage_error)
+                            .setPositiveButton(android.R.string.ok, null).show();
                 }
             }
             return;
@@ -675,19 +722,13 @@ public final class MainActivity extends Activity {
                 ArrayList<String> scans = data.getStringArrayListExtra(
                         ContinuousScanActivity.EXTRA_FRAMES);
                 if (scans != null) {
-                    int accepted = 0;
                     for (String frame : scans) {
                         try {
                             addScannedFrame(frame);
-                            accepted++;
                         } catch (Exception error) {
-                            Toast.makeText(this, "QR-Code: " + error.getMessage(),
-                                    Toast.LENGTH_LONG).show();
+                            DiagnosticLog.recordException("SCAN_FRAME_ERROR", error);
+                            decryptFeedback.error(R.string.import_invalid);
                         }
-                    }
-                    if (accepted > 0) {
-                        Toast.makeText(this, accepted + " QR-Codes vom Scanner erhalten",
-                                Toast.LENGTH_SHORT).show();
                     }
                 }
             }
@@ -723,12 +764,13 @@ public final class MainActivity extends Activity {
     }
 
     private void loadSource(Callable<Uri> source, boolean demoFile) {
-        if (loadingSource) return;
+        if (loadingSource || encryptFeedback.busy()) return;
+        encryptFeedback.clear();
         loadingSource = true;
         pickSourceButton.setEnabled(false);
         demoSourceButton.setEnabled(false);
         updatePages();
-        state.setText(demoFile ? "demo.txt wird erzeugt …" : "Datei wird lokal geprüft …");
+        state.setText(demoFile ? getString(R.string.creating_demo) : getString(R.string.checking_file));
         worker.execute(() -> {
             DiagnosticLog.record("PICK_FILE_WORKER_START");
             try {
@@ -739,7 +781,7 @@ public final class MainActivity extends Activity {
                 long size;
                 long originalSize;
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
-                    if (input == null) throw new IOException("Datei nicht lesbar");
+                    if (input == null) throw new IOException(getString(R.string.file_unreadable));
                     DiagnosticLog.record("PICK_FILE_STREAM_OPENED");
                     CountingInputStream tracked = new CountingInputStream(input);
                     size = CompressionSizer.count(tracked);
@@ -757,23 +799,23 @@ public final class MainActivity extends Activity {
                         sourceName = originalName;
                         state.setText(originalName);
                         DiagnosticLog.record("PICK_FILE_UI_UPDATE_DONE");
-                        if (demoFile && screen == 1) Toast.makeText(this,
-                                originalName + " erstellt und ausgewählt", Toast.LENGTH_SHORT).show();
+                        if (demoFile && screen == 1) encryptFeedback.success(R.string.created_selected, originalName);
                     } catch (RuntimeException error) {
                         DiagnosticLog.recordException("PICK_FILE_UI_ERROR", error);
-                        if (state != null) state.setText("Datei konnte nicht angezeigt werden");
-                        Toast.makeText(this, "Dateivorschau fehlgeschlagen", Toast.LENGTH_LONG).show();
+                        if (state != null) state.setText(getString(R.string.file_display_error));
+                        if (screen == 1) encryptFeedback.error(R.string.preview_error);
                     }
                 });
             } catch (Exception error) {
                 DiagnosticLog.recordException(demoFile ? "DEMO_FILE_ERROR" : "PICK_FILE_WORKER_ERROR", error);
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
-                    state.setText(sourceName == null ? "Noch keine Datei gewählt" : sourceName);
-                    if (screen == 1) new AlertDialog.Builder(this)
-                            .setTitle(demoFile ? "Demo-Datei konnte nicht vorbereitet werden"
-                                    : "Datei konnte nicht gelesen werden")
-                            .setMessage(error.getMessage()).setPositiveButton("OK", null).show();
+                    state.setText(sourceName == null ? getString(R.string.no_file) : sourceName);
+                    if (screen == 1) {
+                        encryptFeedback.error(demoFile ? R.string.demo_prepare_error
+                                : error instanceof IllegalArgumentException ? R.string.source_name_invalid
+                                : R.string.file_unreadable);
+                    }
                 });
             } finally {
                 runOnUiThread(() -> {
@@ -789,13 +831,13 @@ public final class MainActivity extends Activity {
 
     private byte[] readLimited(Uri uri, int maximum) throws IOException {
         try (InputStream input = getContentResolver().openInputStream(uri)) {
-            if (input == null) throw new IOException("Datei nicht lesbar");
+            if (input == null) throw new IOException(getString(R.string.file_unreadable));
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             int count;
             while ((count = input.read(buffer)) != -1) {
                 if (output.size() + count > maximum) {
-                    throw new IllegalArgumentException("Datei zu groß (maximal " + maximum + " Bytes)");
+                    throw new CryptoFailure.InputLimitException();
                 }
                 output.write(buffer, 0, count);
             }
@@ -814,7 +856,7 @@ public final class MainActivity extends Activity {
                 }
             }
         }
-        throw new IllegalArgumentException("Originaldateiname nicht verfügbar");
+        throw new IllegalArgumentException(getString(R.string.name_unavailable));
     }
 
     private String mimeForName(String name) {
@@ -827,46 +869,54 @@ public final class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    private void decryptAndSave(byte[] archive, char[] password) {
+    private void decryptAndSave(byte[] archive, CqrArchive.Password secret, int ticket) {
         byte[] restored = null;
         OutputFolder.CreatedFile target = null;
+        CryptoFailure.Stage stage = CryptoFailure.Stage.DECRYPT;
         try {
-            CqrArchive.RestoredFile result = CqrArchive.decryptFile(archive, password);
+            CqrArchive.RestoredFile result = CqrArchive.decryptFile(archive, secret);
             restored = result.bytes;
+            secret.checkActive();
             String name = result.name != null ? result.name : RestoredFileType.name(restored);
+            stage = CryptoFailure.Stage.WRITE;
             target = OutputFolder.create(this, name, mimeForName(name));
             try (OutputStream output = getContentResolver().openOutputStream(target.uri, "wt")) {
-                if (output == null) throw new IOException("Zieldatei nicht beschreibbar");
+                if (output == null) throw new IOException();
                 output.write(restored);
             }
-            String savedName = target.name;
+            String path = target.location(this);
+            secret.finish();
             runOnUiThread(() -> {
-                if (scanState != null) scanState.setText("Gespeichert: " + savedName);
-                Toast.makeText(this, savedName + " gespeichert", Toast.LENGTH_LONG).show();
+                decryptFeedback.success(ticket, R.string.feedback_decrypted, path);
+                if (screen == 2) updateDecryptButtons();
             });
+        } catch (CancellationException canceled) {
+            if (target != null) OutputFolder.delete(this, target.uri);
         } catch (Exception error) {
             if (target != null) OutputFolder.delete(this, target.uri);
             DiagnosticLog.recordException("RESTORE_ERROR", error);
+            int reason = CryptoFailure.message(error, stage, false);
             runOnUiThread(() -> {
-                if (scanState != null) scanState.setText("Wiederherstellung fehlgeschlagen");
-                new AlertDialog.Builder(this).setTitle("Wiederherstellung fehlgeschlagen")
-                        .setMessage(error.getMessage()).setPositiveButton("OK", null).show();
+                decryptFeedback.error(ticket, reason);
+                if (screen == 2) updateDecryptButtons();
             });
         } finally {
             if (restored != null) Arrays.fill(restored, (byte) 0);
-            Arrays.fill(password, '\0');
         }
     }
 
     private void importQrFiles(List<Uri> uris) {
-        scanState.setText("QR-Dateien werden lokal gelesen …");
+        clearScan();
+        int revision = scanRevision;
+        scanState.setText(R.string.import_reading);
         worker.execute(() -> {
             try {
                 LinkedHashSet<String> frames = new LinkedHashSet<>();
                 for (Uri uri : uris) frames.addAll(QrFileReader.read(getContentResolver(), uri));
                 runOnUiThread(() -> {
+                    if (scanRevision != revision || screen != 2 || isDestroyed() || isFinishing()) return;
                     if (frames.isEmpty()) {
-                        scanState.setText("Kein QR-Code in der Datei erkannt");
+                        scanState.setText(getString(R.string.import_empty));
                         return;
                     }
                     List<String> validFrames = new ArrayList<>();
@@ -878,25 +928,26 @@ public final class MainActivity extends Activity {
                         }
                     }
                     if (validFrames.isEmpty()) {
-                        scanState.setText(frames.size() + " QR-Codes erkannt, aber kein CQR-Code");
+                        scanState.setText(getString(R.string.import_unrecognized, frames.size()));
                         return;
                     }
                     try {
-                        clearScan();
                         DiagnosticLog.record("QR_FILE_IMPORT_NEW_SESSION frames=" + validFrames.size());
                         for (String frame : validFrames) addScannedFrame(frame, false);
                         if (readyArchive != null) unlockReadyQr();
-                        Toast.makeText(this, cqr.collected() + " QR-Codes aus Datei übernommen",
-                                Toast.LENGTH_LONG).show();
                     } catch (Exception error) {
-                        Toast.makeText(this, "Importfehler: " + error.getMessage(),
-                                Toast.LENGTH_LONG).show();
+                        DiagnosticLog.recordException("QR_IMPORT_FRAME_ERROR", error);
+                        clearScan();
+                        decryptFeedback.error(R.string.import_invalid);
                     }
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> {
-                    scanState.setText("QR-Datei konnte nicht gelesen werden");
-                    Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
+                    if (scanRevision != revision || screen != 2 || isDestroyed() || isFinishing()) return;
+                    DiagnosticLog.recordException("QR_IMPORT_READ_ERROR", error);
+                    scanState.setText(R.string.no_codes);
+                    decryptFeedback.error(error instanceof QrFileReader.ReadError
+                            ? ((QrFileReader.ReadError) error).messageId : R.string.import_read_error);
                 });
             }
         });
@@ -904,11 +955,11 @@ public final class MainActivity extends Activity {
 
     private void addDemoFrame(String frame) throws Exception {
         String text = demo.add(frame);
-        scanState.setText(demo.collected() + " von " + demo.total() + " Blöcken gelesen");
+        scanState.setText(getString(R.string.blocks_read, demo.collected(), demo.total()));
         if (text != null) {
             restoredText.setText(text);
             restoredText.setVisibility(View.VISIBLE);
-            scanState.setText("Vollständig: Originaltext und Prüfsumme stimmen");
+            scanState.setText(R.string.demo_verified);
         }
     }
 
@@ -921,10 +972,10 @@ public final class MainActivity extends Activity {
             if (readyArchive != null) return;
             byte[] archive = cqr.add(frame);
             knownScanKeys.add(frame.substring(0, 43));
-            scanState.setText(cqr.collected() + " von " + cqr.total() + " Codes gelesen");
+            scanState.setText(getString(R.string.codes_read, cqr.collected(), cqr.total()));
             if (archive != null) {
                 readyArchive = archive;
-                scanState.setText("QR-Blöcke vollständig; Kennwort zur Echtheitsprüfung nötig");
+                scanState.setText(R.string.scan_complete);
                 unlockQr.setVisibility(View.VISIBLE);
                 if (autoUnlock) unlockReadyQr();
             }
@@ -947,16 +998,21 @@ public final class MainActivity extends Activity {
                 plan = PageEstimator.planNamed(compressedBytes,
                         CqrArchive.fileNameByteLength(sourceName), grid, reserveCount);
                 if (rawBytes != null && rawBytes > CqrArchive.MAX_INPUT) {
-                    error = "Datei zu groß";
+                    error = getString(R.string.file_too_large);
                 } else if (plan.pages > 50) {
-                    error = "Maximal 50 Druckseiten";
+                    error = getString(R.string.too_many_pages);
                 }
             } catch (IllegalArgumentException | ArithmeticException invalidSize) {
-                error = "Datei zu groß";
+                error = getString(R.string.file_too_large);
             }
         }
         preview.showLayout(grid, plan, error);
-        exportEncryptedPdf.setEnabled(!loadingSource && plan != null && error == null);
+        boolean editable = !encryptFeedback.busy();
+        gridPicker.setEnabled(editable);
+        reserve.setEnabled(editable);
+        pickSourceButton.setEnabled(editable && !loadingSource);
+        demoSourceButton.setEnabled(editable && !loadingSource);
+        exportEncryptedPdf.setEnabled(editable && !loadingSource && plan != null && error == null);
     }
 
     private void addWithTopMargin(LinearLayout parent, View child, int marginDp) {
@@ -986,7 +1042,14 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        clearPasswords();
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
+        clearPasswords();
         if (removeSystemBack != null) removeSystemBack.run();
         worker.shutdownNow();
         super.onDestroy();

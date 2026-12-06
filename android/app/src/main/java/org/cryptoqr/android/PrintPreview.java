@@ -13,8 +13,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.util.Locale;
-
 /** Scaled A4 layout, available before the user enters a password. */
 final class PrintPreview extends LinearLayout {
     private final AppTheme theme;
@@ -40,7 +38,7 @@ final class PrintPreview extends LinearLayout {
         LinearLayout captions = new LinearLayout(context);
         captions.setPadding(dp(8), 0, 0, 0);
         captions.setOrientation(VERTICAL);
-        TextView heading = caption("A4-Druckvorschau  ›", 16, theme.accent);
+        TextView heading = caption(context.getString(R.string.preview_heading), 16, theme.accent);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         captions.addView(heading);
         summary = caption("", 13, theme.text);
@@ -56,16 +54,15 @@ final class PrintPreview extends LinearLayout {
         this.grid = grid;
         this.plan = plan;
         thumbnail.setPage(grid, plan, 0);
-        String counts = plan == null ? "Belegung nach Dateiauswahl" :
-                plan.dataCodes + (plan.dataCodes == 1 ? " Nutzcode" : " Nutzcodes") + " + "
-                + plan.reserveCodes + (plan.reserveCodes == 1 ? " Ersatzcode\n" : " Ersatzcodes\n")
-                + plan.totalCodes + (plan.totalCodes == 1 ? " Code auf " : " Codes auf ")
-                + plan.pages + (plan.pages == 1 ? " Seite" : " Seiten");
+        Context context = getContext();
+        String counts = plan == null ? context.getString(R.string.preview_empty)
+                : context.getString(R.string.preview_counts, plan.dataCodes, plan.reserveCodes,
+                        plan.totalCodes, plan.pages);
         summary.setText(error == null ? counts : counts + "\n" + error);
-        size.setText(String.format(Locale.getDefault(), "QR-Kante %.1f mm", grid.millimeters())
-                + (grid == PrintGrid.FOUR_BY_FOUR ? " · Probedruck empfohlen" : ""));
-        setContentDescription("Druckvorschau öffnen. Raster " + grid + ". "
-                + summary.getText() + ". " + size.getText());
+        String edge = context.getString(R.string.preview_edge, grid.millimeters());
+        size.setText(grid == PrintGrid.FOUR_BY_FOUR ? context.getString(R.string.preview_dense, edge) : edge);
+        setContentDescription(context.getString(R.string.preview_description, grid,
+                summary.getText(), size.getText()));
     }
 
     private void openPreview() {
@@ -86,15 +83,15 @@ final class PrintPreview extends LinearLayout {
         if (total > 1) {
             LinearLayout paging = new LinearLayout(context);
             paging.setGravity(Gravity.CENTER_VERTICAL);
-            Button previous = pageButton("‹", "Vorherige Druckseite");
-            Button next = pageButton("›", "Nächste Druckseite");
+            Button previous = pageButton("‹", context.getString(R.string.previous_page));
+            Button next = pageButton("›", context.getString(R.string.next_page));
             paging.addView(previous, new LayoutParams(dp(54), dp(48)));
             paging.addView(status, new LayoutParams(0, -2, 1));
             paging.addView(next, new LayoutParams(dp(54), dp(48)));
             body.addView(paging);
             Runnable refresh = () -> {
                 enlarged.invalidate();
-                status.setText("Seite " + (enlarged.page + 1) + " von " + total);
+                status.setText(context.getString(R.string.page_number, enlarged.page + 1, total));
                 previous.setEnabled(enlarged.page > 0);
                 next.setEnabled(enlarged.page + 1 < total);
             };
@@ -103,15 +100,15 @@ final class PrintPreview extends LinearLayout {
             refresh.run();
         } else {
             body.addView(status);
-            status.setText(plan == null ? "A4-Raster " + grid : "Seite 1 von 1");
+            status.setText(plan == null ? context.getString(R.string.preview_grid, grid) : context.getString(R.string.page_number, 1, 1));
         }
         if (plan != null) {
-            TextView legend = caption("N = Nutzcode     E = Ersatzcode", 13, theme.muted);
+            TextView legend = caption(context.getString(R.string.preview_legend), 13, theme.muted);
             legend.setGravity(Gravity.CENTER);
             body.addView(legend);
         }
-        new AlertDialog.Builder(context).setTitle("A4-Druckvorschau")
-                .setView(body).setPositiveButton("Schließen", null).show();
+        new AlertDialog.Builder(context).setTitle(context.getString(R.string.preview_title))
+                .setView(body).setPositiveButton(context.getString(R.string.close), null).show();
     }
 
     private Button pageButton(String text, String description) {
@@ -138,6 +135,8 @@ final class PrintPreview extends LinearLayout {
         private static final int PLUM = 0xff514490;
         private static final int GRAY = 0xff5d586a;
         private static final int GREEN = 0xff25604f;
+        private final String dataMark;
+        private final String spareMark;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private PrintGrid grid;
         private PageEstimator.Plan plan;
@@ -145,6 +144,8 @@ final class PrintPreview extends LinearLayout {
 
         Sheet(Context context) {
             super(context);
+            dataMark = context.getString(R.string.preview_data_mark);
+            spareMark = context.getString(R.string.preview_spare_mark);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
@@ -192,7 +193,7 @@ final class PrintPreview extends LinearLayout {
                 paint.setTypeface(Typeface.DEFAULT_BOLD);
                 paint.setTextSize(edge * (position < 99 ? 0.26f : 0.19f));
                 paint.setTextAlign(Paint.Align.CENTER);
-                canvas.drawText((spare ? "E" : "N") + (position + 1), x + edge / 2,
+                canvas.drawText((spare ? spareMark : dataMark) + (position + 1), x + edge / 2,
                         y + edge * 0.61f, paint);
             }
             canvas.restore();

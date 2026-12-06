@@ -1,22 +1,28 @@
 # CryptoQR für Android
 
+**Deutsch** · [English](README.en.md)
+
 Mit CryptoQR kannst du eine kleine Datei auf Papier sichern. Die App verschlüsselt die Datei mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Später liest du das PDF ein oder scannst den Ausdruck, gibst dein Kennwort ein und erhältst deine Datei zurück. Das funktioniert offline.
 
-**[APK für Android herunterladen](https://github.com/g3orgs/CryptoCR/releases/latest)** · Ab Android 8.0. Öffne im Release unter **Assets** die Datei mit der Endung `.apk`. Version 0.7.0 ist ein signierter Debug-Build zum Ausprobieren. Im Release findest du auch die SHA-256-Prüfsumme der APK.
+**[APK für Android herunterladen](https://github.com/g3orgs/CryptoCR/releases/latest)** · Ab Android 8.0. Öffne im Release unter **Assets** die Datei mit der Endung `.apk`. Version 0.8.0 ist ein signierter Debug-Build zum Ausprobieren. Im Release findest du auch die SHA-256-Prüfsumme der APK.
 
-<img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.7.0 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
+<img src="design/CryptoQR-Startseite-Dunkel.png" width="300" alt="Startseite von CryptoQR 0.8.0 im Dunkelmodus mit Verschlüsseln, Entschlüsseln, Designumschalter und Einstellungen">
 
 ## In zwei Minuten ausprobieren
 
 1. Öffne **Verschlüsseln → demo.txt erzeugen**. Wähle beim ersten Mal einen Speicherordner. Die App legt die Beispieldatei dort ab und wählt sie für dich aus. Für eine eigene Datei nimmst du **Datei auswählen**.
 2. Tippe auf die **A4-Druckvorschau**, um die Seiten anzusehen. Für den ersten Versuch kannst du die Voreinstellungen übernehmen.
-3. Tippe auf **Verschlüsseltes QR-PDF erstellen**, gib ein Kennwort ein und bestätige es. Im gewählten Ordner liegt jetzt `CryptoQR-CQR2.pdf`.
+3. Tippe auf **Verschlüsseltes QR-PDF erstellen**, gib ein Kennwort ein und bestätige es. Mit dem Auge am Kennwortfeld kannst du deine Eingabe prüfen. Bei mehreren Sonderzeichen oder Leerzeichen am Rand erinnert dich ein Hinweis daran. Nach dem Speichern zeigt ein grüner Punkt unter der Schaltfläche den Erfolg an. Daneben stehen Ordner und tatsächlicher Dateiname, zum Beispiel `CryptoQR-CQR2.pdf`. Bewahre das Kennwort getrennt auf. Ohne das Kennwort lässt sich die Datei nicht wiederherstellen.
 4. Gehe zurück und öffne **Entschlüsseln → PDF oder Bilder wählen**. Wähle das gerade erzeugte PDF. Sobald genügend Codes vorliegen, fragt CryptoQR nach dem Kennwort.
-5. Gib dasselbe Kennwort ein. Im Speicherordner findest du den wiederhergestellten Text. Liegt dort bereits `demo.txt`, erhält die neue Datei einen freien Namen wie `demo (1).txt`. Du kannst beide Dateien zum Vergleich öffnen.
+5. Gib dasselbe Kennwort ein. Im Speicherordner findest du den wiederhergestellten Text. Liegt dort bereits `demo.txt`, erhält die neue Datei einen freien Namen wie `demo (1).txt`. Die Rückmeldung nennt den Speicherort. Du kannst beide Dateien zum Vergleich öffnen.
+
+## Sprache und Speicherort
+
+Unter dem Zahnrad auf der Startseite kannst du die Sprache zwischen Deutsch und Englisch wechseln. Die Auswahl gilt auch für neue PDFs. Dort siehst und änderst du denselben Speicherordner, den du beim ersten Speichern gewählt hast. Hier landen QR-PDFs, wiederhergestellte Dateien, die Demo und exportierte Diagnosen. Ab Android 11 sperrt Android die Freigabe des gesamten Download-Ordners über die Ordnerauswahl. Ein Unterordner wie `Download/CryptoQR` ist dafür geeignet. [Android-Ordnerfreigaben](https://developer.android.com/training/data-storage/shared/documents-files#access-restrictions)
 
 ## Auf Papier sichern
 
-Drucke das PDF auf A4 in **tatsächlicher Größe (100 %)**. Für den Rückweg wähle **Entschlüsseln → QR-Codes fortlaufend scannen** und halte die Kamera nacheinander über die Codes. Die Reihenfolge ist egal.
+Drucke das PDF auf A4 in **tatsächlicher Größe (100 %)**. Für den Rückweg wähle **Entschlüsseln → QR-Codes fortlaufend scannen** und halte die Kamera nacheinander über die Codes. Die Reihenfolge ist egal. In der Fußzeile jeder PDF-Seite steht ein anklickbarer Link zum GitHub-Projekt. Die Adresse bleibt auf Papier lesbar.
 
 - **A4-Raster** bestimmt, wie viele Codes nebeneinander und untereinander Platz haben. Die Vorschau zeigt ihre Größe in Millimetern und die Zahl der Seiten. Bei vier Codes nebeneinander lohnt sich ein Probedruck mit deinem Drucker.
 - **Ausfallschutz** fügt Ersatzcodes hinzu. Bei **1 je Gruppe** darf in jeder Gruppe ein beliebiger Code fehlen. Bei **2 je Gruppe** dürfen zwei fehlen. Mit **Keine** brauchst du alle Nutzcodes. Passt die Datei in einen Nutzcode, entsteht ohne Ersatz genau ein QR-Code.
@@ -24,6 +30,8 @@ Drucke das PDF auf A4 in **tatsächlicher Größe (100 %)**. Für den Rückweg w
 ## Was schützt mein Kennwort?
 
 Die QR-Codes enthalten den verschlüsselten Dateiinhalt und bei neu erstellten Archiven auch den verschlüsselten Originalnamen. Das PDF selbst lässt sich ansehen und ausdrucken. Wer eine Kopie besitzt, kann Kennwörter offline ausprobieren. Verwende deshalb ein langes, zufälliges Kennwort und bewahre es getrennt vom Ausdruck auf. Es gibt keine Funktion zum Zurücksetzen.
+
+Wenn die Kennwortprüfung fehlschlägt, bleibt der Fehler unter der Aktion stehen. Ein falsches Kennwort und geänderte verschlüsselte Daten können denselben Prüffehler auslösen. Prüfe mit dem Auge auch Leerzeichen und Sonderzeichen. Falls das Kennwort stimmt, versuche es mit einer weiteren Kopie des PDFs oder Ausdrucks.
 
 Die Quelldatei und die wiederhergestellte Datei liegen weiterhin lesbar in ihrem jeweiligen Ordner. Die App unterstützt Dateien bis 1.000.000 Byte und höchstens 50 Druckseiten. Der Code ist öffentlich einsehbar. Eine unabhängige Sicherheitsprüfung steht aus. Behalte deshalb für wichtige Daten eine weitere Sicherung und probiere die Wiederherstellung aus.
 

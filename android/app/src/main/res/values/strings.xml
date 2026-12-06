@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Zurück</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="unknown">unbekannt</string>
+    <string name="theme_light">Helles Design aktivieren</string>
+    <string name="theme_dark">Dunkles Design aktivieren</string>
+    <string name="settings">Einstellungen</string>
+    <string name="encrypt">Verschlüsseln</string>
+    <string name="encrypt_summary">Datei und Druckseiten vorbereiten</string>
+    <string name="decrypt">Entschlüsseln</string>
+    <string name="decrypt_summary">QR-Codes scannen oder Datei laden</string>
+    <string name="folder_choose">Speicherordner wählen</string>
+    <string name="diagnostic_private">Diagnose nur app-intern – Ordnerzugriff prüfen</string>
+    <string name="diagnostic_name">Diagnose: %1$s</string>
+    <string name="diagnostic_share">Diagnose teilen</string>
+    <string name="crash_last">Letzten Absturz anzeigen</string>
+    <string name="about">Über CryptoQR</string>
+    <string name="about_heading">CryptoQR erstellt druckbare QR-PDFs aus deinen Dateien.</string>
+    <string name="about_body">Dein Kennwort schützt Dateiname und Inhalt. Zum Wiederherstellen scannst du den Ausdruck oder öffnest das QR-PDF und gibst dein Kennwort ein.</string>
+    <string name="crash_report">Absturzdiagnose</string>
+    <string name="close">Schließen</string>
+    <string name="folder_missing">Speicherordner fehlt</string>
+    <string name="folder_purpose">Wähle einen Ordner für QR-PDFs, wiederhergestellte Dateien und das Diagnoseprotokoll.</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="choose_folder">Ordner wählen</string>
+    <string name="share_title">CryptoQR-Diagnose teilen</string>
+    <string name="share_unavailable">Keine App zum Teilen verfügbar</string>
+    <string name="language">Sprache</string>
+    <string name="language_current">Sprache: %1$s</string>
+    <string name="language_system">Systemsprache</string>
+    <string name="no_file">Noch keine Datei gewählt</string>
+    <string name="select_file">Datei auswählen</string>
+    <string name="create_demo">demo.txt erzeugen</string>
+    <string name="print_grid">A4-Raster</string>
+    <string name="redundancy">Ausfallschutz</string>
+    <string name="export_button">Verschlüsseltes QR-PDF erstellen</string>
+    <string name="live_scan">QR-Codes fortlaufend scannen</string>
+    <string name="choose_qr">PDF oder Bilder wählen</string>
+    <string name="scanned_codes">EINGELESENE CODES</string>
+    <string name="no_codes">Noch keine Codes gelesen</string>
+    <string name="blocks_read">%1$d von %2$d Blöcken gelesen</string>
+    <string name="unlock_button">QR-Archiv mit Kennwort öffnen</string>
+    <string name="restored_demo_title">Wiederhergestellter Testtext</string>
+    <string name="scan_clear">Scanliste leeren</string>
+    <string name="demo_not_writable">Demo-Datei nicht beschreibbar</string>
+    <string name="camera_missing">Keine Kamera verfügbar – bitte Datei importieren</string>
+    <string name="camera_start_failed">Kamera konnte nicht gestartet werden. Bitte eine Datei importieren.</string>
+    <string name="camera_denied">Kamerazugriff nicht erlaubt – bitte Datei importieren</string>
+    <string name="folder_grant_missing">Lese- und Schreibzugriff fehlen</string>
+    <string name="folder_saved">Speicherordner geprüft und gespeichert</string>
+    <string name="folder_not_writable">Ordner nicht beschreibbar</string>
+    <string name="creating_demo">demo.txt wird erzeugt …</string>
+    <string name="checking_file">Datei wird lokal geprüft …</string>
+    <string name="file_unreadable">Datei nicht lesbar</string>
+    <string name="created_selected">%1$s wurde erstellt und ausgewählt.</string>
+    <string name="file_display_error">Datei konnte nicht angezeigt werden</string>
+    <string name="preview_error">Dateivorschau fehlgeschlagen</string>
+    <string name="demo_prepare_error">Demo-Datei konnte nicht vorbereitet werden</string>
+    <string name="name_unavailable">Originaldateiname nicht verfügbar</string>
+    <string name="source_name_invalid">Der Dateiname ist zu lang oder enthält unzulässige Zeichen. Benenne die Datei um und versuche es erneut.</string>
+    <string name="import_reading">QR-Dateien werden lokal gelesen …</string>
+    <string name="import_empty">Kein QR-Code in der Datei erkannt</string>
+    <string name="import_unrecognized">Erkannte QR-Codes: %1$d. Keiner gehört zu einem CryptoQR-Archiv.</string>
+    <string name="import_read_error">QR-Datei konnte nicht gelesen werden</string>
+    <string name="import_invalid">QR-Daten ungültig oder unvollständig. Prüfe, ob die Codes zum selben Ausdruck gehören.</string>
+    <string name="import_select">Bitte PDF, Bild oder QR-Textdatei auswählen</string>
+    <string name="import_pdf_unreadable">PDF nicht lesbar</string>
+    <string name="import_pdf_limit">PDF-Import auf 50 Seiten begrenzt</string>
+    <string name="import_image_unreadable">Bild nicht lesbar</string>
+    <string name="import_image_format">Bildformat nicht lesbar</string>
+    <string name="import_text_unreadable">Textdatei nicht lesbar</string>
+    <string name="import_text_limit">Textdatei zu groß</string>
+    <string name="demo_verified">Originaltext wiederhergestellt und Prüfsumme bestätigt.</string>
+    <string name="codes_read">%1$d von %2$d Codes gelesen</string>
+    <string name="scan_complete">QR-Blöcke vollständig. Gib das Kennwort zur Echtheitsprüfung ein.</string>
+    <string name="file_too_large">Datei zu groß</string>
+    <string name="too_many_pages">Maximal 50 Druckseiten</string>
+    <string name="scan_aim">QR-Code ruhig im Suchfeld halten</string>
+    <string name="scan_done">Fertig</string>
+    <string name="camera_unavailable">Kamera nicht verfügbar</string>
+    <string name="scan_limit">400 Codes erreicht – Fertig drücken</string>
+    <string name="scan_accepted">Erfasst ✓</string>
+    <string name="scan_duplicate">Bereits erfasst</string>
+    <string name="preview_heading">A4-Druckvorschau ›</string>
+    <string name="preview_empty">Belegung nach Dateiauswahl</string>
+    <string name="preview_counts">Nutzcodes: %1$d · Ersatz: %2$d\nCodes: %3$d · Seiten: %4$d</string>
+    <string name="preview_edge">QR-Kante %1$.1f mm</string>
+    <string name="preview_dense">%1$s · Probedruck empfohlen</string>
+    <string name="preview_description">Druckvorschau öffnen. Raster %1$s. %2$s. %3$s</string>
+    <string name="previous_page">Vorherige Druckseite</string>
+    <string name="next_page">Nächste Druckseite</string>
+    <string name="page_number">Seite %1$d von %2$d</string>
+    <string name="preview_grid">A4-Raster %1$s</string>
+    <string name="preview_legend">N = Nutzcode · E = Ersatzcode</string>
+    <string name="preview_data_mark">N</string>
+    <string name="preview_spare_mark">E</string>
+    <string name="preview_title">A4-Druckvorschau</string>
+    <string name="pdf_matrix_error">Unerwartete QR-Matrix</string>
+    <string name="pdf_spare">Ersatz %1$d/%2$d</string>
+    <string name="pdf_data">Daten %1$d/%2$d</string>
+    <string name="pdf_format">Offenes Format: KRYPTOFORMAT-v%1$s.md und QR-FORMAT-v%1$s.md</string>
+    <string name="pdf_heading">CryptoQR %1$s | Verschlüsseltes Archiv</string>
+    <string name="pdf_page">Seite %1$d/%2$d | Codes: %3$d | Reserve je Gruppe: %4$d</string>
+    <string name="pdf_crypto">Argon2id v0x13: 64 MiB, t=3, p=4, NFC/UTF-8 | AES-256-GCM</string>
+    <string name="pdf_parameters">zlib/DEFLATE | Nonce 12 B | Tag 16 B | AAD: 48-Byte-Header</string>
+    <string name="demo_contents">CryptoQR – Beispieldatei\nErstellt mit CryptoQR %1$s\n\nVersionshinweise\n0.8.0 – Sprache wählen, Kennwort prüfen und Speicherort direkt sehen.\n0.7.0 – QR-Schild und Dunkelmodus.\n0.6.1 – demo.txt als Quelldatei.\n0.6.0 – A4-Vorschau mit sechs Rastern.\n\nZum Testen ein QR-PDF mit eigenem Kennwort erstellen. Unter „Entschlüsseln“ das PDF auswählen und das Kennwort eingeben. Die wiederhergestellte Textdatei enthält wieder diesen Text.\n\nhttps://github.com/g3orgs/CryptoCR\n</string>
+    <string-array name="reserve_labels">
+        <item>Keine</item>
+        <item>1 je Gruppe</item>
+        <item>2 je Gruppe</item>
+    </string-array>
+    <plurals name="new_codes">
+        <item quantity="one">%d neuer Code</item>
+        <item quantity="other">%d neue Codes</item>
+    </plurals>
+</resources>

@@ -37,6 +37,14 @@ final class QrFileReader {
         HINTS.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
     }
 
+    static final class ReadError extends Exception {
+        final int messageId;
+
+        ReadError(int messageId) {
+            this.messageId = messageId;
+        }
+    }
+
     static List<String> read(ContentResolver resolver, Uri uri) throws Exception {
         String mime = resolver.getType(uri);
         String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase(java.util.Locale.ROOT);
@@ -50,16 +58,16 @@ final class QrFileReader {
         if ("text/plain".equals(mime) || path.endsWith(".txt")) {
             return readText(resolver, uri);
         }
-        throw new IllegalArgumentException("Bitte PDF, Bild oder QR-Textdatei auswählen");
+        throw new ReadError(R.string.import_select);
     }
 
     private static List<String> readPdf(ContentResolver resolver, Uri uri) throws Exception {
         LinkedHashSet<String> frames = new LinkedHashSet<>();
         try (ParcelFileDescriptor descriptor = resolver.openFileDescriptor(uri, "r")) {
-            if (descriptor == null) throw new IllegalArgumentException("PDF nicht lesbar");
+            if (descriptor == null) throw new ReadError(R.string.import_pdf_unreadable);
             try (PdfRenderer renderer = new PdfRenderer(descriptor)) {
                 if (renderer.getPageCount() > 50) {
-                    throw new IllegalArgumentException("PDF-Import auf 50 Seiten begrenzt");
+                    throw new ReadError(R.string.import_pdf_limit);
                 }
                 for (int number = 0; number < renderer.getPageCount(); number++) {
                     try (PdfRenderer.Page page = renderer.openPage(number)) {
@@ -85,11 +93,11 @@ final class QrFileReader {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         try (InputStream input = resolver.openInputStream(uri)) {
-            if (input == null) throw new IllegalArgumentException("Bild nicht lesbar");
+            if (input == null) throw new ReadError(R.string.import_image_unreadable);
             BitmapFactory.decodeStream(input, null, bounds);
         }
         if (bounds.outWidth < 1 || bounds.outHeight < 1) {
-            throw new IllegalArgumentException("Bildformat nicht lesbar");
+            throw new ReadError(R.string.import_image_format);
         }
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
@@ -100,7 +108,7 @@ final class QrFileReader {
         }
         try (InputStream input = resolver.openInputStream(uri)) {
             Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
-            if (bitmap == null) throw new IllegalArgumentException("Bildformat nicht lesbar");
+            if (bitmap == null) throw new ReadError(R.string.import_image_format);
             try {
                 return decodeBitmap(bitmap);
             } finally {
@@ -112,12 +120,12 @@ final class QrFileReader {
     private static List<String> readText(ContentResolver resolver, Uri uri) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (InputStream input = resolver.openInputStream(uri)) {
-            if (input == null) throw new IllegalArgumentException("Textdatei nicht lesbar");
+            if (input == null) throw new ReadError(R.string.import_text_unreadable);
             byte[] buffer = new byte[8192];
             int count;
             while ((count = input.read(buffer)) != -1) {
                 bytes.write(buffer, 0, count);
-                if (bytes.size() > 3_000_000) throw new IllegalArgumentException("Textdatei zu groß");
+                if (bytes.size() > 3_000_000) throw new ReadError(R.string.import_text_limit);
             }
         }
         String text = bytes.toString("UTF-8");

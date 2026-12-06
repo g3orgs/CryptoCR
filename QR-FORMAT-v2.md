@@ -1,5 +1,7 @@
 # CryptoQR CQR2: QR-Transport und Füllbytes
 
+**Deutsch** · [English](QR-FORMAT-v2.en.md)
+
 Status: versionierte **Testformatspezifikation**, noch nicht mit verschiedenen Druckern und Kameras vollständig validiert.
 
 CQR2 verwendet die [CQR1-QR-Struktur](QR-FORMAT-v1.md) unverändert: QR-Version 20 Q, 694 alphanumerische ASCII-Zeichen, 432 rohe Bytes pro Block, Gruppen zu höchstens sechs Datenblöcken, null bis zwei Reserveblöcke über GF(256), Archivkennung, CRC-32, Base45 und `END` an denselben Zeichenpositionen. Die einzigen Änderungen sind:

@@ -20,10 +20,16 @@ final class OutputFolder {
     static final class CreatedFile {
         final Uri uri;
         final String name;
+        private final Uri tree;
 
-        CreatedFile(Uri uri, String name) {
+        CreatedFile(Uri tree, Uri uri, String name) {
+            this.tree = tree;
             this.uri = uri;
             this.name = name;
+        }
+
+        String location(Context context) {
+            return folderName(context, tree) + "/" + displayName(context, uri, name);
         }
     }
 
@@ -46,31 +52,49 @@ final class OutputFolder {
 
     static String label(Context context) {
         Uri tree = selected(context);
-        if (tree == null) return "Kein Speicherordner gewählt";
-        try {
-            Uri root = rootDocument(tree);
-            try (Cursor cursor = context.getContentResolver().query(root,
-                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},
-                    null, null, null)) {
-                if (cursor != null && cursor.moveToFirst()) {
-                    String name = cursor.getString(0);
-                    if (name != null && !name.isEmpty()) return "Speicherordner: " + name;
-                }
+        return tree == null ? context.getString(R.string.feedback_folder_none)
+                : context.getString(R.string.feedback_folder_selected, folderName(context, tree));
+    }
+
+    private static String folderName(Context context, Uri tree) {
+        String id = DocumentsContract.getTreeDocumentId(tree);
+        // Only Android's external-storage provider uses volume:relative/path IDs.
+        if ("com.android.externalstorage.documents".equals(tree.getAuthority())) {
+            int split = id.indexOf(':');
+            if (split > 0) {
+                String volume = id.substring(0, split);
+                String root = "primary".equals(volume)
+                        ? context.getString(R.string.feedback_storage_internal) : volume;
+                return id.length() == split + 1 ? root : root + "/" + id.substring(split + 1);
             }
-        } catch (Exception ignored) { }
-        return "Speicherordner gewählt";
+        }
+        // Document IDs from cloud and other providers are opaque.
+        return displayName(context, rootDocument(tree), id);
+    }
+
+    private static String displayName(Context context, Uri document, String fallback) {
+        try (Cursor cursor = context.getContentResolver().query(document,
+                new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                String displayed = cursor.getString(0);
+                if (displayed != null && !displayed.isEmpty()) return displayed;
+            }
+        } catch (RuntimeException ignored) {
+            // A provider can allow writing even when its metadata is unavailable.
+        }
+        return fallback;
     }
 
     static CreatedFile create(Context context, String name, String mime) throws IOException {
         Uri tree = selected(context);
-        if (tree == null) throw new IOException("Speicherordner wählen oder Schreibzugriff erneuern");
+        if (tree == null) throw new SecurityException(context.getString(R.string.feedback_no_write_access));
         return create(context, tree, name, mime);
     }
 
     static CreatedFile create(Context context, Uri tree, String name, String mime)
             throws IOException {
         if (name == null || name.isEmpty() || name.contains("/") || name.contains("\\")) {
-            throw new IOException("Ungültiger Dateiname");
+            throw new IOException(context.getString(R.string.feedback_filename_invalid));
         }
         ContentResolver resolver = context.getContentResolver();
         Uri root = rootDocument(tree);
@@ -84,7 +108,7 @@ final class OutputFolder {
                 while (cursor.moveToNext()) existing.add(cursor.getString(0));
             }
         } catch (RuntimeException error) {
-            throw new IOException("Ordnerinhalt nicht lesbar", error);
+            throw new IOException(context.getString(R.string.feedback_folder_list_error), error);
         }
         int dot = name.lastIndexOf('.');
         String stem = dot > 0 ? name.substring(0, dot) : name;
@@ -94,13 +118,13 @@ final class OutputFolder {
             if (existing.contains(candidate)) continue;
             try {
                 Uri document = DocumentsContract.createDocument(resolver, root, mime, candidate);
-                if (document != null) return new CreatedFile(document, candidate);
+                if (document != null) return new CreatedFile(tree, document, displayName(context, document, candidate));
             } catch (RuntimeException error) {
-                throw new IOException("Keine Schreibberechtigung für den Speicherordner", error);
+                throw new IOException(context.getString(R.string.feedback_storage_error), error);
             }
-            throw new IOException("Datei konnte im Speicherordner nicht angelegt werden");
+            throw new IOException(context.getString(R.string.feedback_storage_error));
         }
-        throw new IOException("Zu viele Dateien mit gleichem Namen");
+        throw new IOException(context.getString(R.string.feedback_filename_exhausted));
     }
 
     static void delete(Context context, Uri document) {

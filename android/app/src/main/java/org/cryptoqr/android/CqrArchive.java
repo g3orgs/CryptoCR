@@ -6,16 +6,20 @@ import org.bouncycastle.crypto.params.Argon2Parameters;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CharsetEncoder;
+import java.nio.charset.CodingErrorAction;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.Arrays;
+import java.util.concurrent.CancellationException;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
-import javax.crypto.AEADBadTagException;
+import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -29,6 +33,74 @@ final class CqrArchive {
     private static final int ITERATIONS = 3;
     private static final int LANES = 4;
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    static final class AuthenticationException extends IllegalArgumentException {
+        AuthenticationException(BadPaddingException cause) {
+            super("Kennwort falsch oder Archiv beschädigt", cause);
+        }
+    }
+
+    static final class UnsupportedFormatException extends IllegalArgumentException {
+        UnsupportedFormatException(String message) { super(message); }
+    }
+
+    /** One operation owns the mutable UTF-8 bytes from submission through key derivation. */
+    static final class Password implements AutoCloseable {
+        private byte[] bytes;
+        private boolean cancelled;
+        private boolean finished;
+
+        private Password(byte[] bytes) { this.bytes = bytes; }
+
+        static Password fromNormalized(CharSequence normalized) {
+            if (normalized.length() == 0) throw new IllegalArgumentException("Masterkennwort fehlt");
+            CharsetEncoder encoder = StandardCharsets.UTF_8.newEncoder()
+                    .onMalformedInput(CodingErrorAction.REPLACE)
+                    .onUnmappableCharacter(CodingErrorAction.REPLACE);
+            ByteBuffer encoded = ByteBuffer.allocate(Math.multiplyExact(normalized.length(), 3));
+            try {
+                // Three bytes per UTF-16 code unit cover every UTF-8 input without resizing.
+                encoder.encode(CharBuffer.wrap(normalized), encoded, true);
+                encoder.flush(encoded);
+                return new Password(Arrays.copyOf(encoded.array(), encoded.position()));
+            } finally {
+                Arrays.fill(encoded.array(), (byte) 0);
+            }
+        }
+
+        // The JVM vector tools use java.text. Android passes mutable NFC text from ICU.
+        private static Password fromChars(char[] chars) {
+            return fromNormalized(Normalizer.normalize(CharBuffer.wrap(chars), Normalizer.Form.NFC));
+        }
+
+        private synchronized byte[] input() {
+            checkActive();
+            if (bytes == null) throw new IllegalStateException("Kennwort bereits verwendet");
+            return bytes;
+        }
+
+        synchronized void checkActive() {
+            if (cancelled) throw new CancellationException();
+        }
+
+        /** Commit a completed file before posting its success to the UI thread. */
+        synchronized void finish() {
+            checkActive();
+            finished = true;
+        }
+
+        synchronized boolean cancel() {
+            if (finished) return false;
+            cancelled = true;
+            close();
+            return true;
+        }
+
+        @Override public synchronized void close() {
+            if (bytes != null) Arrays.fill(bytes, (byte) 0);
+            bytes = null;
+        }
+    }
 
     static final class RestoredFile {
         final byte[] bytes;
@@ -45,6 +117,12 @@ final class CqrArchive {
     }
 
     static byte[] encryptNamed(byte[] input, String fileName, char[] password) throws Exception {
+        try (Password owned = Password.fromChars(password)) {
+            return encryptNamed(input, fileName, owned);
+        }
+    }
+
+    static byte[] encryptNamed(byte[] input, String fileName, Password password) throws Exception {
         byte[] salt = new byte[16];
         byte[] nonce = new byte[12];
         RANDOM.nextBytes(salt);
@@ -55,6 +133,13 @@ final class CqrArchive {
     /** Fixed values are permitted only for CQR2 interoperability tests. */
     static byte[] encryptNamedWithValues(byte[] input, String fileName, char[] password,
                                          byte[] salt, byte[] nonce) throws Exception {
+        try (Password owned = Password.fromChars(password)) {
+            return encryptNamedWithValues(input, fileName, owned, salt, nonce);
+        }
+    }
+
+    private static byte[] encryptNamedWithValues(byte[] input, String fileName, Password password,
+                                                byte[] salt, byte[] nonce) throws Exception {
         byte[] name = encodeName(fileName);
         try {
             return encryptVersion(input, password, salt, nonce, 2, name);
@@ -66,13 +151,15 @@ final class CqrArchive {
     /** Fixed values are permitted only for test vectors. Production calls encrypt(). */
     static byte[] encryptWithValues(byte[] input, char[] password, byte[] salt,
                                     byte[] nonce) throws Exception {
-        return encryptVersion(input, password, salt, nonce, 1, null);
+        try (Password owned = Password.fromChars(password)) {
+            return encryptVersion(input, owned, salt, nonce, 1, null);
+        }
     }
 
-    private static byte[] encryptVersion(byte[] input, char[] password, byte[] salt,
+    private static byte[] encryptVersion(byte[] input, Password password, byte[] salt,
                                          byte[] nonce, int version, byte[] name) throws Exception {
         if (input.length > MAX_INPUT) throw new IllegalArgumentException("Datei zu groß");
-        if (password.length == 0) throw new IllegalArgumentException("Masterkennwort fehlt");
+        password.checkActive();
         if (salt.length != 16 || nonce.length != 12) throw new IllegalArgumentException("Salt/Nonce");
         byte[] header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.BIG_ENDIAN)
                 .put(new byte[]{'C', 'Q', 'R', (byte) ('0' + version), (byte) version, 1, 1, 1})
@@ -84,8 +171,9 @@ final class CqrArchive {
         if (name != null) plain.putShort((short) name.length).put(name);
         byte[] plaintext = plain.put(compressed).array();
         Arrays.fill(compressed, (byte) 0);
-        byte[] key = deriveKey(password, salt);
+        byte[] key = null;
         try {
+            key = deriveKey(password, salt);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"),
                     new GCMParameterSpec(128, nonce));
@@ -96,7 +184,7 @@ final class CqrArchive {
             System.arraycopy(encrypted, 0, archive, HEADER_BYTES, encrypted.length);
             return archive;
         } finally {
-            Arrays.fill(key, (byte) 0);
+            if (key != null) Arrays.fill(key, (byte) 0);
             Arrays.fill(plaintext, (byte) 0);
         }
     }
@@ -106,14 +194,20 @@ final class CqrArchive {
     }
 
     static RestoredFile decryptFile(byte[] archive, char[] password) throws Exception {
+        try (Password owned = Password.fromChars(password)) {
+            return decryptFile(archive, owned);
+        }
+    }
+
+    static RestoredFile decryptFile(byte[] archive, Password password) throws Exception {
         if (archive.length < 72 || archive.length > MAX_INPUT + 4096) {
             throw new IllegalArgumentException("Ungültige Archivgröße");
         }
-        if (password.length == 0) throw new IllegalArgumentException("Masterkennwort fehlt");
+        password.checkActive();
         byte[] header = Arrays.copyOf(archive, HEADER_BYTES);
         ByteBuffer fields = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN);
         if (fields.get() != 'C' || fields.get() != 'Q' || fields.get() != 'R') {
-            throw new IllegalArgumentException("Unbekannte Archivkennung");
+            throw new UnsupportedFormatException("Unbekannte Archivkennung");
         }
         byte magicVersion = fields.get();
         byte formatVersion = fields.get();
@@ -122,7 +216,7 @@ final class CqrArchive {
                 || fields.get() != 1 || fields.get() != 1
                 || fields.getInt() != MEMORY_KIB || fields.getInt() != ITERATIONS
                 || fields.getInt() != LANES) {
-            throw new IllegalArgumentException("Unbekannte Archivversion oder Parameter");
+            throw new UnsupportedFormatException("Unbekannte Archivversion oder Parameter");
         }
         byte[] salt = Arrays.copyOfRange(header, 20, 36);
         byte[] nonce = Arrays.copyOfRange(header, 36, 48);
@@ -134,8 +228,9 @@ final class CqrArchive {
                     new GCMParameterSpec(128, nonce));
             cipher.updateAAD(header);
             plaintext = cipher.doFinal(archive, HEADER_BYTES, archive.length - HEADER_BYTES);
-        } catch (AEADBadTagException error) {
-            throw new IllegalArgumentException("Kennwort falsch oder Archiv beschädigt");
+        } catch (BadPaddingException error) {
+            // AEADBadTagException is a subclass. Some GCM providers report its parent instead.
+            throw new AuthenticationException(error);
         } finally {
             Arrays.fill(key, (byte) 0);
         }
@@ -195,21 +290,24 @@ final class CqrArchive {
         }
     }
 
-    private static byte[] deriveKey(char[] password, byte[] salt) {
-        String normalized = Normalizer.normalize(new String(password), Normalizer.Form.NFC);
-        byte[] input = normalized.getBytes(StandardCharsets.UTF_8);
+    private static byte[] deriveKey(Password password, byte[] salt) {
         byte[] key = new byte[32];
-        Argon2Parameters parameters = new Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
-                .withVersion(Argon2Parameters.ARGON2_VERSION_13)
-                .withMemoryAsKB(MEMORY_KIB).withIterations(ITERATIONS)
-                .withParallelism(LANES).withSalt(salt).build();
+        boolean derived = false;
         try {
+            Argon2Parameters parameters = new Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
+                    .withVersion(Argon2Parameters.ARGON2_VERSION_13)
+                    .withMemoryAsKB(MEMORY_KIB).withIterations(ITERATIONS)
+                    .withParallelism(LANES).withSalt(salt).build();
             Argon2BytesGenerator generator = new Argon2BytesGenerator();
             generator.init(parameters);
-            generator.generateBytes(input, key);
+            generator.generateBytes(password.input(), key);
+            // Cancellation can wipe the input while the provider is running. Discard its result.
+            password.checkActive();
+            derived = true;
             return key;
         } finally {
-            Arrays.fill(input, (byte) 0);
+            password.close();
+            if (!derived) Arrays.fill(key, (byte) 0);
         }
     }
 

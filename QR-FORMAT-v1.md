@@ -1,5 +1,7 @@
 # CryptoQR CQR1: QR-Transportschicht (Entwurf)
 
+**Deutsch** · [English](QR-FORMAT-v1.en.md)
+
 Status: genauer **Entwurf mit Android-Testimplementierung**, noch nicht mit verschlüsselten Ausdrucken und mehreren Kamera-Apps validiert. Diese Schicht transportiert die unveränderten Archivbytes aus [KRYPTOFORMAT-v1.md](KRYPTOFORMAT-v1.md). QR-Texte und Reserve sind keine zusätzliche Verschlüsselung.
 
 ## Kapazitätsentscheidung
@@ -40,8 +42,8 @@ Je bis zu **sechs aufeinanderfolgende Datenblöcke** bilden eine Gruppe. `G` beg
 | Bedienoption | `R` pro Gruppe | Wiederherstellung |
 | --- | ---: | --- |
 | Keine | 0 | Kein vollständig fehlender Code ersetzbar |
-| Normal | 1 | Ein beliebiger Code je Gruppe darf fehlen |
-| Hoch | 2 | Zwei beliebige Codes je Gruppe dürfen fehlen |
+| 1 je Gruppe | 1 | Ein beliebiger Code je Gruppe darf fehlen |
+| 2 je Gruppe | 2 | Zwei beliebige Codes je Gruppe dürfen fehlen |
 
 Die Datenblöcke haben Indizes `I=0` bis `K−1`. Reserveblock `P0` hat `I=K`; bei `R=2` hat `P1` den Index `K+1`. Für jede Byteposition `j` gelten über `GF(256)`:
 
@@ -55,7 +57,7 @@ Frame-Metadaten müssen zum aus `L` berechneten Gruppenindex und zu `K` passen. 
 
 ## Druckseitenzahl und Layout
 
-Vor der Kennworteingabe ist die tatsächliche zlib-Länge bekannt. Die CQR1-Archivlänge ist genau `72 + zlib-Länge`; Salt und Nonce ändern nur die Inhalte, nicht die Länge. Damit lassen sich `D`, Gruppengrößen, Reserveblöcke und `ceil(Anzahl aller Codes / Codes pro Seite)` **ohne Schätzung** berechnen. Die Hauptansicht zeigt dem Nutzer nur die Seitenzahl. Bei einem zu großen Ergebnis muss die Anwendung vor dem PDF-Export warnen.
+Vor der Kennworteingabe ist die tatsächliche zlib-Länge bekannt. Die CQR1-Archivlänge ist genau `72 + zlib-Länge`; Salt und Nonce ändern nur die Inhalte, nicht die Länge. Damit lassen sich `D`, Gruppengrößen, Reserveblöcke und `ceil(Anzahl aller Codes / Codes pro Seite)` **ohne Schätzung** berechnen. Die Druckvorschau zeigt die Seitenzahl. Bei einem zu großen Ergebnis muss die Anwendung vor dem PDF-Export warnen.
 
 Für eine Seite mit acht Codes ergeben sich als grobe Obergrenzen **3.456 Archivbytes ohne Reserve** oder **2.592 Archivbytes bei sechs Daten- und zwei Reservecodes**. Davon gehen 72 Byte für den Kryptokern ab; wie viele ursprüngliche Textzeichen passen, hängt von UTF-8 und Kompression ab. Für Nutzer ist „grob 2.000 bis 3.000 Zeichen normalen, schlecht komprimierbaren Texts pro Seite“ eine verständliche Orientierung, keine garantierte Zeichenzahl. Die angezeigte Seitenzahl nach dem Laden ist maßgeblich.
 
