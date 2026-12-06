@@ -44,7 +44,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Local page preview and an unencrypted print/scan round trip. */
+/** Local CQR2 archive workflow with a separate unencrypted print/scan demo. */
 public final class MainActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(248, 247, 253);
     private static final int INK = Color.rgb(33, 30, 41);
@@ -90,22 +90,38 @@ public final class MainActivity extends Activity {
     private byte[] pendingRestored;
     private byte[] readyArchive;
     private int screen;
+    private int densityChoice = 1;
+    private int reserveChoice = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        DiagnosticLog.init(this);
         CrashRecorder.install(this);
+        DiagnosticLog.record("MAIN_CREATE restored=" + (savedInstanceState != null));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (savedInstanceState != null) {
             String photoPath = savedInstanceState.getString("pendingPhotoPath");
             if (photoPath != null) pendingPhoto = new File(photoPath);
+            screen = savedInstanceState.getInt("activeScreen", 0);
+            String selected = savedInstanceState.getString("selectedUri");
+            if (selected != null) selectedUri = Uri.parse(selected);
+            sourceName = savedInstanceState.getString("sourceName");
+            if (savedInstanceState.containsKey("rawBytes"))
+                rawBytes = savedInstanceState.getLong("rawBytes");
+            if (savedInstanceState.containsKey("compressedBytes"))
+                compressedBytes = savedInstanceState.getLong("compressedBytes");
+            densityChoice = savedInstanceState.getInt("densityChoice", 1);
+            reserveChoice = savedInstanceState.getInt("reserveChoice", 1);
         }
 
         getWindow().setStatusBarColor(BACKGROUND);
         getWindow().setNavigationBarColor(BACKGROUND);
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        showHome();
+        if (screen == 1) showEncrypt();
+        else if (screen == 2) showDecrypt();
+        else showHome();
     }
 
     private LinearLayout newPage(String title, String eyebrow, String heading, String description) {
@@ -150,6 +166,23 @@ public final class MainActivity extends Activity {
                 MINT, this::showDecrypt);
         TextView local = label("Alles bleibt lokal auf diesem Gerät", 14, false, MUTED);
         addWithTopMargin(content, local, 40);
+        String logName = DiagnosticLog.downloadName();
+        TextView diagnostic = label(logName == null
+                ? "Diagnose: Download-Datei derzeit nicht verfügbar"
+                : "Diagnose: Downloads/" + logName, 12, false, MUTED);
+        addWithTopMargin(content, diagnostic, 12);
+        addStyledButton(content, "Diagnose teilen", false, 12, this::shareDiagnosticLog);
+    }
+
+    private void shareDiagnosticLog() {
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_TEXT, DiagnosticLog.read());
+        try {
+            startActivity(Intent.createChooser(share, "CryptoQR-Diagnose teilen"));
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "Keine App zum Teilen verfügbar", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void showEncrypt() {
@@ -180,7 +213,7 @@ public final class MainActivity extends Activity {
         density = new Spinner(this);
         density.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"6", "8", "10", "12"}));
-        density.setSelection(1);
+        density.setSelection(densityChoice);
         content.addView(density);
         TextView reserveLabel = label("Ausfallschutz (für spätere verschlüsselte Archive)",
                 16, true, INK);
@@ -188,7 +221,7 @@ public final class MainActivity extends Activity {
         reserve = new Spinner(this);
         reserve.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, RESERVE_LABELS));
-        reserve.setSelection(1);
+        reserve.setSelection(reserveChoice);
         content.addView(reserve);
         density.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
         reserve.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePages));
@@ -314,10 +347,19 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         if (pendingPhoto != null) state.putString("pendingPhotoPath", pendingPhoto.getAbsolutePath());
+        state.putInt("activeScreen", screen);
+        if (selectedUri != null) state.putString("selectedUri", selectedUri.toString());
+        if (sourceName != null) state.putString("sourceName", sourceName);
+        if (rawBytes != null) state.putLong("rawBytes", rawBytes);
+        if (compressedBytes != null) state.putLong("compressedBytes", compressedBytes);
+        state.putInt("densityChoice", density != null ? density.getSelectedItemPosition() : densityChoice);
+        state.putInt("reserveChoice", reserve != null ? reserve.getSelectedItemPosition() : reserveChoice);
+        DiagnosticLog.record("MAIN_SAVE_STATE screen=" + screen);
         super.onSaveInstanceState(state);
     }
 
     private void pickFile() {
+        DiagnosticLog.record("PICK_FILE_LAUNCH screen=" + screen);
         Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         pick.addCategory(Intent.CATEGORY_OPENABLE);
         pick.setType("*/*");
@@ -446,6 +488,9 @@ public final class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grants) {
         super.onRequestPermissionsResult(requestCode, permissions, grants);
         if (requestCode == REQUEST_CAMERA) {
+            DiagnosticLog.record("CAMERA_PERMISSION_RESULT "
+                    + (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
+                    ? "granted" : "denied"));
             if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
                 startCameraScan();
             } else {
@@ -490,6 +535,13 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        DiagnosticLog.record("ACTIVITY_RESULT request=" + requestCode
+                + " result=" + resultCode + " screen=" + screen);
+        if (requestCode == PICK_FILE && (screen != 1 || state == null || pages == null
+                || exportDemo == null || exportArchive == null || exportEncryptedPdf == null)) {
+            DiagnosticLog.record("RESTORE_ENCRYPT_SCREEN_FOR_RESULT");
+            showEncrypt();
+        }
         if (requestCode == LIVE_SCAN) {
             if (resultCode == RESULT_OK && data != null) {
                 ArrayList<String> scans = data.getStringArrayListExtra(
@@ -680,6 +732,14 @@ public final class MainActivity extends Activity {
             return;
         }
         Uri uri = data.getData();
+        DiagnosticLog.record("PICK_FILE_RESULT_URI_RECEIVED");
+        try {
+            getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            DiagnosticLog.record("PICK_FILE_PERMISSION_PERSISTED");
+        } catch (RuntimeException error) {
+            DiagnosticLog.record("PICK_FILE_PERMISSION_TRANSIENT");
+        }
         long generation = ++loadGeneration;
         selectedUri = null;
         sourceName = null;
@@ -692,23 +752,38 @@ public final class MainActivity extends Activity {
         pages.setText("– Seiten");
         state.setText("Datei wird lokal geprüft …");
         worker.execute(() -> {
+            DiagnosticLog.record("PICK_FILE_WORKER_START");
             try (InputStream input = getContentResolver().openInputStream(uri)) {
                 if (input == null) throw new IllegalStateException("Datei nicht lesbar");
+                DiagnosticLog.record("PICK_FILE_STREAM_OPENED");
                 String originalName = readDisplayName(uri);
                 CqrArchive.fileNameByteLength(originalName);
+                DiagnosticLog.record("PICK_FILE_NAME_VALIDATED");
                 CountingInputStream tracked = new CountingInputStream(input);
                 long size = CompressionSizer.count(tracked);
                 long originalSize = tracked.count;
+                DiagnosticLog.record("PICK_FILE_COMPRESSED original_bytes=" + originalSize
+                        + " zlib_bytes=" + size);
                 runOnUiThread(() -> {
                     if (generation != loadGeneration) return;
-                    compressedBytes = size;
-                    rawBytes = originalSize;
-                    selectedUri = uri;
-                    sourceName = originalName;
-                    state.setText(originalName);
-                    updatePages();
+                    try {
+                        DiagnosticLog.record("PICK_FILE_UI_UPDATE_START screen=" + screen);
+                        compressedBytes = size;
+                        rawBytes = originalSize;
+                        selectedUri = uri;
+                        sourceName = originalName;
+                        if (screen != 1 || state == null) showEncrypt();
+                        state.setText(originalName);
+                        updatePages();
+                        DiagnosticLog.record("PICK_FILE_UI_UPDATE_DONE");
+                    } catch (RuntimeException error) {
+                        DiagnosticLog.recordException("PICK_FILE_UI_ERROR", error);
+                        if (state != null) state.setText("Datei konnte nicht angezeigt werden");
+                        Toast.makeText(this, "Dateivorschau fehlgeschlagen", Toast.LENGTH_LONG).show();
+                    }
                 });
             } catch (Exception error) {
+                DiagnosticLog.recordException("PICK_FILE_WORKER_ERROR", error);
                 runOnUiThread(() -> {
                     if (generation != loadGeneration) return;
                     state.setText("Datei konnte nicht gelesen werden");

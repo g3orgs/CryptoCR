@@ -16,6 +16,7 @@ final class CrashRecorder {
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
+                DiagnosticLog.recordException("UNCAUGHT " + thread.getName(), error);
                 StringWriter buffer = new StringWriter();
                 error.printStackTrace(new PrintWriter(buffer));
                 String report = buffer.toString();

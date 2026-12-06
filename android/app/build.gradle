@@ -10,8 +10,8 @@ android {
         applicationId 'org.cryptoqr.android'
         minSdk 26
         targetSdk 36
-        versionCode 9
-        versionName '0.4.1-cqr2-test'
+        versionCode 10
+        versionName '0.4.2-diagnostic-test'
     }
 
     compileOptions {
