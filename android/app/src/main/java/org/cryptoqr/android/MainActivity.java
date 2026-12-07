@@ -1,5 +1,13 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.CompressionSizer;
+import org.cryptoqr.core.CqrArchive;
+import org.cryptoqr.core.CqrCollector;
+import org.cryptoqr.core.DemoCollector;
+import org.cryptoqr.core.PageEstimator;
+import org.cryptoqr.core.PrintGrid;
+import org.cryptoqr.core.RestoredFileType;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -709,7 +717,7 @@ public final class MainActivity extends Activity {
         PrintGrid grid = (PrintGrid) gridPicker.getSelectedItem();
         int parity = reserve.getSelectedItemPosition();
         int pageCount = printPlan(grid, parity).pages;
-        if (pageCount > 50) {
+        if (pageCount > PageEstimator.MAX_PAGES) {
             encryptFeedback.error(R.string.feedback_page_limit);
             return;
         }
@@ -1299,7 +1307,7 @@ public final class MainActivity extends Activity {
                 plan = printPlan(grid, reserveCount);
                 if (rawBytes != null && rawBytes > CqrArchive.MAX_INPUT) {
                     error = getString(R.string.file_too_large);
-                } else if (plan.pages > 50) {
+                } else if (plan.pages > PageEstimator.MAX_PAGES) {
                     error = getString(R.string.too_many_pages);
                 }
             } catch (IllegalArgumentException | ArithmeticException invalidSize) {

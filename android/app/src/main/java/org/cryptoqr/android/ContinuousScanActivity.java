@@ -1,5 +1,7 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.CqrCollector;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;

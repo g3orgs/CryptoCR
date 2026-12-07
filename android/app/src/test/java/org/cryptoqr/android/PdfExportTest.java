@@ -1,5 +1,8 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.CqrFrames;
+import org.cryptoqr.core.PrintGrid;
+
 import android.content.Context;
 
 import com.tom_roush.pdfbox.pdmodel.PDDocument;

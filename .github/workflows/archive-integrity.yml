@@ -11,7 +11,7 @@ jobs:
         env:
           BC_SHA256: 12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa
         run: |
-          version=$(sed -n "s/.*implementation 'org.bouncycastle:bcprov-jdk18on:\([^']*\)'.*/\1/p" android/app/build.gradle)
+          version=$(sed -n "s/.*implementation 'org.bouncycastle:bcprov-jdk18on:\([^']*\)'.*/\1/p" core/build.gradle)
           test -n "$version"
           jar="$RUNNER_TEMP/bcprov.jar"
           curl --fail --silent --show-error --location --retry 2 -o "$jar" \

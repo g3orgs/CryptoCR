@@ -1,10 +1,12 @@
-# CryptoQR 0.9.0
+# CryptoQR 0.10.0
 
 [Anleitung auf Deutsch](README.md) · **English guide**
 
 CryptoQR backs up text or a small file on paper. It encrypts the content with your password and creates an A4 PDF of QR codes. To recover it, open the PDF or scan the codes in the app. Both steps work offline.
 
-**[Download the 0.9.0 test release](https://github.com/g3orgs/CryptoCR/releases/tag/v0.9.0)** · Requires Android 8.0 or later. Under **Assets**, download the signed debug build (`.apk`) and its SHA-256 checksum (`.sha256`).
+**[Published releases](https://github.com/g3orgs/CryptoCR/releases)** · Android requires version 8.0 or later. Starting with CryptoQR 0.10.0, each release includes the signed Android APK and the x86_64 Linux AppImage with their SHA-256 checksums.
+
+CryptoQR can also be built as a full-screen Linux terminal app. The [Linux guide](linux/README.en.md) covers controls, AppImage packaging, and shared releases.
 
 ## Scan a demo message from your screen
 

@@ -1,0 +1,261 @@
+name: CryptoQR builds
+
+on:
+  push:
+    branches: [main, 'release/v*']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils squashfs-tools
+          curl --fail --silent --show-error --location --retry 3 \
+            -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          printf '%s  %s\n' ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 \
+            "$RUNNER_TEMP/appimagetool" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          curl --fail --silent --show-error --location --retry 3 \
+            -o "$RUNNER_TEMP/appimage-runtime" \
+            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          printf '%s  %s\n' 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d \
+            "$RUNNER_TEMP/appimage-runtime" | sha256sum --check
+      - name: Test PDF exchange and build AppImage
+        run: |
+          APPIMAGETOOL="$RUNNER_TEMP/appimagetool" APPIMAGETOOL_RUNTIME_FILE="$RUNNER_TEMP/appimage-runtime" \
+            bash linux/packaging/build-appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage
+          path: linux/build/appimage/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-pdf-fixture
+          path: linux/build/test-fixtures/linux-export.pdf
+          if-no-files-found: error
+
+  linux-startup:
+    needs: linux
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        distro: ['ubuntu:24.04', 'debian:13-slim']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage
+          path: dist
+      - name: Run AppImage in a terminal on ${{ matrix.distro }}
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          chmod +x dist/*.AppImage
+          docker run --rm -v "$PWD:/project:ro" -w /project "$DISTRO" sh -ec '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends python3 libfontconfig1 fonts-liberation
+            python3 tests/check_linux_terminal.py dist/*.AppImage
+          '
+
+  android:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      source_sha: ${{ steps.release.outputs.source_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Identify and verify the release source
+        id: release
+        if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/v')
+        run: |
+          version=$(sed -n "s/^[[:space:]]*versionName '\([^']*\)'[[:space:]]*$/\1/p" android/app/build.gradle)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          source_sha=$(git rev-parse HEAD)
+          if [[ "$GITHUB_REF" == "refs/heads/release/$tag" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/main
+            source_sha=$(git rev-parse FETCH_HEAD)
+            apk_path=".release/CryptoQR-Android-$version.apk"
+            git diff --exit-code --no-ext-diff --no-renames --name-status "$source_sha" HEAD -- . ":(exclude,literal)$apk_path"
+            test -z "$(git ls-tree "$source_sha" -- "$apk_path")"
+            entry=$(git ls-tree HEAD -- "$apk_path")
+            if [[ -n "$entry" ]]; then
+              [[ "$entry" == "100644 blob "* ]]
+              echo "signed_input=$apk_path" >> "$GITHUB_OUTPUT"
+            fi
+            git checkout --detach "$source_sha"
+          else
+            test "$GITHUB_REF" = "refs/tags/$tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Test Android and build unsigned release APK
+        run: bash android/gradlew -p android --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: android-unsigned-apk
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - name: Prepare and verify signed APK
+        if: steps.release.outputs.tag != ''
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          SIGNED_INPUT: ${{ steps.release.outputs.signed_input }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          version=${RELEASE_TAG#v}
+          code=$(sed -nE 's/^[[:space:]]*versionCode ([0-9]+)[[:space:]]*$/\1/p' android/app/build.gradle)
+          [[ "$code" =~ ^[0-9]+$ ]]
+          umask 077
+          mkdir -p dist-android
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk="CryptoQR-Android-$version.apk"
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            signing_dir=$(mktemp -d)
+            trap 'rm -rf -- "$signing_dir"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$signing_dir/release.keystore"
+            "$build_tools/zipalign" -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk \
+              "$signing_dir/aligned.apk"
+            "$build_tools/apksigner" sign --ks "$signing_dir/release.keystore" \
+              --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --out "dist-android/$apk" "$signing_dir/aligned.apk"
+          elif [[ -n "$SIGNED_INPUT" ]]; then
+            git show "$GITHUB_SHA:$SIGNED_INPUT" > "dist-android/$apk"
+          else
+            echo 'Provide the Android signing secrets or a signed APK on the matching release branch.' >&2
+            exit 1
+          fi
+          signer=$("$build_tools/apksigner" verify --print-certs "dist-android/$apk" \
+            | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: //p')
+          if [[ $signer != 59207316d60dcf8b9a25ce28136369291c1a3f2f155ae419e8a3b90df579a7a2 ]]; then
+            echo 'The APK signing certificate does not match the published CryptoQR APK.' >&2
+            exit 1
+          fi
+          badging=$("$build_tools/aapt" dump badging "dist-android/$apk")
+          [[ "$badging" == "package: name='org.cryptoqr.android' versionCode='$code' versionName='$version' "* ]]
+          if grep -q '^application-debuggable' <<< "$badging"; then
+            echo 'Release APK is debuggable.' >&2
+            exit 1
+          fi
+          (cd dist-android && sha256sum "$apk" > "$apk.sha256")
+      - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.tag != ''
+        with:
+          name: android-apk
+          path: |
+            dist-android/*.apk
+            dist-android/*.apk.sha256
+          if-no-files-found: error
+
+  android-pdf-import:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-pdf-fixture
+          path: linux/build/test-fixtures
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Restore a Linux PDF on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash android/gradlew -p android --no-daemon :app:connectedDebugAndroidTest
+
+  release:
+    needs: [linux-startup, android, android-pdf-import]
+    if: needs.android.outputs.tag != ''
+    concurrency: release-${{ needs.android.outputs.tag }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.android.outputs.source_sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+      - name: Publish APK and AppImage together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.android.outputs.tag }}
+          SOURCE_SHA: ${{ needs.android.outputs.source_sha }}
+        run: |
+          version=${RELEASE_TAG#v}
+          cd release-assets
+          apk="CryptoQR-Android-$version.apk"
+          image="CryptoQR-Linux-$version.AppImage"
+          sha256sum --check "$apk.sha256" "$image.sha256"
+          existing=false
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft); then
+            test "$draft" = true
+            existing=true
+          fi
+          ref="refs/tags/$RELEASE_TAG"
+          if git show-ref --verify --quiet "$ref"; then
+            test "$(git rev-parse "$ref^{commit}")" = "$SOURCE_SHA"
+          else
+            test "$GITHUB_REF" = "refs/heads/release/$RELEASE_TAG"
+            git tag "$RELEASE_TAG" "$SOURCE_SHA"
+            git push origin "$ref"
+          fi
+          if [[ "$existing" == false ]]; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft \
+              --title "CryptoQR $version" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" --clobber "$apk" "$apk.sha256" "$image" "$image.sha256"
+          gh release edit "$RELEASE_TAG" --draft=false

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+appdir=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
+exec "$appdir/usr/lib/jre/bin/java" -Djava.awt.headless=true \
+    "-Dcryptoqr.version=$(cat "$appdir/usr/share/cryptoqr/version")" \
+    "-Dcryptoqr.camera.helper=$appdir/usr/bin/cryptoqr-camera" \
+    -cp "$appdir/usr/lib/cryptoqr/*" org.cryptoqr.linux.CryptoQrTui "$@"

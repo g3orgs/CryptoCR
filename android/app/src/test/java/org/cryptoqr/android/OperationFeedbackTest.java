@@ -1,5 +1,7 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.CqrArchive;
+
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;

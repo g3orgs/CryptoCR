@@ -2,7 +2,7 @@
 
 [Deutsch](Kryptografie.md) · **English**
 
-**CryptoQR 0.9.0** creates archives in the **CQR2** format. Anyone can view or print the PDF. CryptoQR encrypts the content and the distinction between a selected file and text entered in the editor. For files it also encrypts the original name. After you enter the password, a saved text opens in an editor where you can edit, copy or export it.
+**CryptoQR 0.10.0** creates **CQR2** archives on Android and Linux. Anyone can view or print the PDF. CryptoQR encrypts the content and the distinction between a selected file and text entered in the editor. For files it also encrypts the original name. After you enter the password, a saved text opens in an editor where you can edit, copy or export it.
 
 ## Encryption
 
@@ -43,7 +43,7 @@ The second value, the **nonce**, is used by AES-GCM for this encryption. It is a
 
 The three passes apply to key derivation. The app uses the Argon2id profile for memory-constrained systems in RFC 9106. You can reproduce the inputs from the published examples. In the CQR2 `unicode_text` vector, the salt is `606162636465666768696a6b6c6d6e6f` in hex, the nonce is `707172737475767778797a7b`, and the final 16 archive bytes contain the tag `a979ea3cb78a669dd13955b345f5397a`. These fixed values are for testing only. [RFC 9106, section 4](https://www.rfc-editor.org/rfc/rfc9106.html#section-4) · [Complete test archive](../vectors/cqr2-v1.json) · [Independent Python calculation](../tests/cqr2_vectors.py)
 
-For a byte-by-byte description and the actual algorithms, see the [archive format](../KRYPTOFORMAT-v2.en.md) and [Java implementation](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java).
+For a byte-by-byte description and the actual algorithms, see the [archive format](../KRYPTOFORMAT-v2.en.md) and [Java implementation](../core/src/main/java/org/cryptoqr/core/CqrArchive.java).
 
 In the app, **Settings → About CryptoQR → Cryptography** shows the key parameters offline.
 
@@ -51,7 +51,7 @@ In the app, **Settings → About CryptoQR → Cryptography** shows the key param
 
 Each data code carries 432 archive bytes. Fresh random bytes fill any unused space in the last block. CryptoQR groups up to six data codes and adds zero, one or two spares per group. With two data codes and one spare, any two readable codes in that group are enough. Extra codes from another group cannot cover a shortfall.
 
-A code includes its block position, archive length and a shared identifier made from the first eight bytes of the archive’s SHA-256 hash. CRC-32 detects reading errors in a block. Each PDF page carries a clickable GitHub address without a password or archive identifier. The A4 grid controls the physical size and position of the codes. It has no effect on the key or the number of data and spare codes. [QR format](../QR-FORMAT-v2.en.md) · [Block generation](../android/app/src/main/java/org/cryptoqr/android/CqrFrames.java) · [PDF export](../android/app/src/main/java/org/cryptoqr/android/DemoPdfWriter.java)
+A code includes its block position, archive length and a shared identifier made from the first eight bytes of the archive’s SHA-256 hash. CRC-32 detects reading errors in a block. Each PDF page carries a clickable GitHub address without a password or archive identifier. The A4 grid controls the physical size and position of the codes. It has no effect on the key or the number of data and spare codes. [QR format](../QR-FORMAT-v2.en.md) · [Block generation](../core/src/main/java/org/cryptoqr/core/CqrFrames.java) · [PDF export](../android/app/src/main/java/org/cryptoqr/android/DemoPdfWriter.java)
 
 ## Decryption
 
@@ -74,7 +74,7 @@ flowchart TD
 
 The count of recognised codes says how much was read. CryptoQR first compares the reconstructed bytes with the short archive identifier, then checks the format and crypto parameters. AES-GCM checks the encrypted data and header using the derived key. An authentication failure can mean that the password differs or that the archive has changed, including its salt, nonce or tag. CryptoQR reports both possibilities. An invalid header can be detected earlier. Anyone who knows the password can create a valid archive. There is no digital signature identifying its author. [Android authentication failure](https://developer.android.com/reference/javax/crypto/AEADBadTagException)
 
-After authentication, CryptoQR checks the filename for valid UTF-8, length and forbidden characters such as path separators. The zlib stream must be complete and expand to exactly the original length. For file archives, the app creates the output file after these checks pass. For text entered directly, it validates UTF-8 and displays the text. If a name is taken, it adds a counter, for example `demo (1).txt`. Older CQR1 archives have no original filename, so the app chooses a fallback. [Reconstruction](../android/app/src/main/java/org/cryptoqr/android/CqrCollector.java) · [Decryption](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java) · [Output folder](../android/app/src/main/java/org/cryptoqr/android/OutputFolder.java)
+After authentication, CryptoQR checks the filename for valid UTF-8, length and forbidden characters such as path separators. The zlib stream must be complete and expand to exactly the original length. For file archives, the app creates the output file after these checks pass. For text entered directly, it validates UTF-8 and displays the text. If a name is taken, it adds a counter, for example `demo (1).txt`. Older CQR1 archives have no original filename, so the app chooses a fallback. [Reconstruction](../core/src/main/java/org/cryptoqr/core/CqrCollector.java) · [Decryption](../core/src/main/java/org/cryptoqr/core/CqrArchive.java) · [Output folder](../android/app/src/main/java/org/cryptoqr/android/OutputFolder.java)
 
 ### Which errors can the app distinguish?
 
@@ -92,7 +92,7 @@ The app maps the exception type and processing stage to a message. The green con
 
 Each password field has its own eye button. A hint points out the eye when a field contains three or more punctuation marks or symbols (including € and 🔒), or begins or ends with whitespace. You can submit immediately. Every space you enter is preserved. On submission, the app normalizes the password using Android’s Unicode library (NFC), encodes it in UTF-8 and clears both fields. Cancelling, going back or moving the app to the background also clears an open password field. The app never writes the password to a file or log.
 
-CryptoQR overwrites the UTF-8 password buffer after deriving the key, on cancellation and on errors. This includes jobs still waiting to run. It also clears the AES key buffer it owns and the buffers holding the decrypted archive payload and restored file after use. The keyboard, Android runtime, Unicode processing and cryptographic libraries can create additional copies internally. Erasure of every copy from device memory cannot be guaranteed. [Password dialog](../android/app/src/main/java/org/cryptoqr/android/PasswordPrompt.java) · [Key derivation](../android/app/src/main/java/org/cryptoqr/android/CqrArchive.java)
+CryptoQR overwrites the UTF-8 password buffer after deriving the key, on cancellation and on errors. This includes jobs still waiting to run. It also clears the AES key buffer it owns and the buffers holding the decrypted archive payload and restored file after use. The keyboard, Android runtime, Unicode processing and cryptographic libraries can create additional copies internally. Erasure of every copy from device memory cannot be guaranteed. [Password dialog](../android/app/src/main/java/org/cryptoqr/android/PasswordPrompt.java) · [Key derivation](../core/src/main/java/org/cryptoqr/core/CqrArchive.java)
 
 ## Who can see what?
 
@@ -115,7 +115,7 @@ Public test vectors use invented files and passwords, fixed salts and nonces, an
 
 An archive supplies identifiers and numeric parameters. The importer accepts the two specified header versions and checks compression, KDF, cipher and costs against fixed values before deriving a key. The executable selects `AES/GCM/NoPadding` itself. The archive cannot name a provider or request a weaker cipher. The entire original header is authenticated as AAD. Changing it, even to another valid format version, invalidates the tag for the original ciphertext. CRC-32 and the short SHA-256 identifier can be recalculated by anyone. They help transport and assembly. The keyed GCM check protects the archive data. The PDF layout, printed headings and external links are outside the authenticated archive.
 
-All five published test archives were recovered successfully. For each archive the Java tests also check 20 individual changes to identifier or parameter bytes and seven authentication failures. One case switches to a formally valid header of the other supported version without changing the key, nonce, ciphertext or tag. Rejection of this case verifies that authentication binds the header to the ciphertext. [Tampering tests](../android/app/src/test/java/org/cryptoqr/android/CqrArchiveIntegrityCheck.java)
+All five published test archives were recovered successfully. For each archive the Java tests also check 20 individual changes to identifier or parameter bytes and seven authentication failures. One case switches to a formally valid header of the other supported version without changing the key, nonce, ciphertext or tag. Rejection of this case verifies that authentication binds the header to the ciphertext. [Tampering tests](../core/src/check/java/org/cryptoqr/core/CqrArchiveIntegrityCheck.java)
 
 For the 0.8.1 release, the Bouncy Castle 1.87 JAR used for Argon2id matched the Maven Central download byte for byte. Its detached OpenPGP signature verified with Bouncy Castle’s published key. The JAR SHA-256 was `12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa`. As a baseline, rebuilding the previously published 0.8.0 Git tag offline with the same toolchain and signing key produced exactly the public APK, with SHA-256 `eb7c397848f0fe42be89449ddceccd84f63033f0cd43a90072214bb47fc7c535`. [Bouncy Castle signing key and downloads](https://www.bouncycastle.org/download/bouncy-castle-java/) · [Published artifact and signature](https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.87/) · [0.8.0 baseline release](https://github.com/g3orgs/CryptoCR/releases/tag/v0.8.0)
 

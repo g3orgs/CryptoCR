@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CryptoQR
+Comment=Create and restore encrypted QR backups
+Comment[de]=Verschlüsselte QR-Sicherungen erstellen und wiederherstellen
+Exec=cryptoqr
+Icon=org.cryptoqr.CryptoQR
+Terminal=true
+Categories=Utility;

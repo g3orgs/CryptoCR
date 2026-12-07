@@ -1,5 +1,7 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.CqrArchive;
+
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.InvalidAlgorithmParameterException;

@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = 'CryptoQR'
-include ':app'
+include ':app', ':core'
+project(':core').projectDir = file('../core')

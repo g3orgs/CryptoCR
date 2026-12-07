@@ -1,5 +1,8 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.CqrArchive;
+import org.cryptoqr.core.CqrFrames;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;

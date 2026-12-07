@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · **English**
 
-This prototype exports one file, including its original name, to a password-protected CQR2 archive carried by QR codes in a PDF. It can import encrypted CQR2 and CQR1 codes from the camera, PDFs, images and text files containing QR frames. Text entered or pasted in the app opens in a text window after decryption. You can edit it, copy it or export it to a text file. You can scan the codes in any order. Depending on the selected redundancy, each group can be recovered with zero, one or two codes missing. Old CQD1 plaintext test frames use a separate decoder. Both PDF export and import are limited to 50 pages. The [CryptoQR 0.9.0 user guide](../README.en.md) describes the current app. No independent audit has been completed.
+This prototype exports one file, including its original name, to a password-protected CQR2 archive carried by QR codes in a PDF. It can import encrypted CQR2 and CQR1 codes from the camera, PDFs, images and text files containing QR frames. Text entered or pasted in the app opens in a text window after decryption. You can edit it, copy it or export it to a text file. You can scan the codes in any order. Depending on the selected redundancy, each group can be recovered with zero, one or two codes missing. Old CQD1 plaintext test frames use a separate decoder. Both PDF export and import are limited to 50 pages. The [CryptoQR 0.10.0 user guide](../README.en.md) describes the current app. No independent audit has been completed.
 
 ## Build
 
@@ -15,14 +15,14 @@ bash gradlew :app:testDebugUnitTest
 
 The APK is written to `app/build/outputs/apk/debug/`. The JUnit/Robolectric tests run on the build machine. The executable Java format-vector checks are separate. From the repository root, run `python3 tests/check_android_vectors.py /path/to/bcprov.jar /path/to/jdk`.
 
-To check page estimates with just a JDK, run the following from the Android directory.
+To check the shared core's page estimates with a JDK, run the following from the Android directory.
 
 ```bash
 javac -d /tmp/cryptoqr-check \
-  app/src/main/java/org/cryptoqr/android/PrintGrid.java \
-  app/src/main/java/org/cryptoqr/android/PageEstimator.java \
-  app/src/test/java/org/cryptoqr/android/PageEstimatorCheck.java
-java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
+  ../core/src/main/java/org/cryptoqr/core/PrintGrid.java \
+  ../core/src/main/java/org/cryptoqr/core/PageEstimator.java \
+  ../core/src/check/java/org/cryptoqr/core/PageEstimatorCheck.java
+java -cp /tmp/cryptoqr-check org.cryptoqr.core.PageEstimatorCheck
 ```
 
 ## Historical builds

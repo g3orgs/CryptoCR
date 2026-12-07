@@ -1,5 +1,8 @@
 package org.cryptoqr.android;
 
+import org.cryptoqr.core.PageEstimator;
+import org.cryptoqr.core.PrintGrid;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;

@@ -10,11 +10,16 @@ android {
         applicationId 'org.cryptoqr.android'
         minSdk 26
         targetSdk 36
-        versionCode 22
-        versionName '0.9.0'
+        versionCode 23
+        versionName '0.10.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     testOptions.unitTests.includeAndroidResources = true
+
+    sourceSets {
+        androidTest.assets.srcDir('../../linux/build/test-fixtures')
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -23,13 +28,14 @@ android {
 }
 
 dependencies {
+    implementation project(':core')
     // PDF export uses vector drawing and URI links. Its signing adapters are unused.
     implementation('com.tom-roush:pdfbox-android:2.0.27.0') {
         exclude group: 'org.bouncycastle'
     }
-    implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
-    implementation 'com.google.zxing:core:3.5.3'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
+    androidTestImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
 }

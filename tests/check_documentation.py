@@ -14,7 +14,7 @@ GUIDES = [
     ("Doku/Kryptografie.md", "Doku/Cryptography.en.md"),
 ]
 LICENSE_GUIDES = ("Doku/Lizenzen.md", "Doku/Licenses.en.md")
-PAIRS = GUIDES + [LICENSE_GUIDES] + [
+PAIRS = GUIDES + [LICENSE_GUIDES, ("linux/README.md", "linux/README.en.md")] + [
     (f"{stem}.md", f"{stem}.en.md")
     for stem in (
         "KRYPTOFORMAT-v1", "KRYPTOFORMAT-v2", "QR-FORMAT-v1", "QR-FORMAT-v2",

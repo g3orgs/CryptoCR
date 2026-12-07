@@ -8,19 +8,19 @@
 
 Benötigt werden JDK 17, Android SDK Platform 36, Build-Tools 36.0.0 und Gradle 9.6.0. Das Projekt verwendet Android Gradle Plugin 9.5.3 und enthält einen Gradle-Wrapper. Auf Dateisystemen ohne ausführbare Dateirechte kann er mit `bash gradlew assembleDebug` gestartet werden. Ein lokales SDK wird über `ANDROID_HOME` gefunden. Die Debug-APK entsteht unter `app/build/outputs/apk/debug/`.
 
-Die Druckseitenberechnung kann ohne Android SDK mit einem JDK geprüft werden:
+Die Druckseitenberechnung aus dem gemeinsamen Modul `core` kann im Verzeichnis `android` mit einem JDK geprüft werden.
 
 ```bash
 javac -d /tmp/cryptoqr-check \
-  app/src/main/java/org/cryptoqr/android/PrintGrid.java \
-  app/src/main/java/org/cryptoqr/android/PageEstimator.java \
-  app/src/test/java/org/cryptoqr/android/PageEstimatorCheck.java
-java -cp /tmp/cryptoqr-check org.cryptoqr.android.PageEstimatorCheck
+  ../core/src/main/java/org/cryptoqr/core/PrintGrid.java \
+  ../core/src/main/java/org/cryptoqr/core/PageEstimator.java \
+  ../core/src/check/java/org/cryptoqr/core/PageEstimatorCheck.java
+java -cp /tmp/cryptoqr-check org.cryptoqr.core.PageEstimatorCheck
 ```
 
 ## Frühere Teststände
 
-Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für CryptoQR 0.9.0](../README.md) beschreibt den aktuellen Funktionsumfang.
+Die folgenden Einträge beschreiben die Entwicklung der App. Die [Nutzeranleitung für CryptoQR 0.10.0](../README.md) beschreibt den aktuellen Funktionsumfang.
 
 Für die frühere CQR1-Vorschau zählte `CompressionSizer` den zlib-Ausgabestrom, ohne komprimierte Klartextdaten auf der Platte abzulegen. Das damalige CQD1-Demo-PDF enthielt den ausgewählten Text **im Klartext**.
 

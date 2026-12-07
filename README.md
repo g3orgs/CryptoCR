@@ -1,10 +1,12 @@
-# CryptoQR 0.9.0
+# CryptoQR 0.10.0
 
 **Anleitung auf Deutsch** · [Read the guide in English](README.en.md)
 
 Mit CryptoQR kannst du einen Text oder eine kleine Datei auf Papier sichern. Die App verschlüsselt den Inhalt mit deinem Kennwort und erstellt ein A4-PDF mit QR-Codes. Zur Wiederherstellung scannst du die Codes oder öffnest das PDF in der App. Das funktioniert offline.
 
-**[Testversion 0.9.0 herunterladen](https://github.com/g3orgs/CryptoCR/releases/tag/v0.9.0)** · Ab Android 8.0. Unter **Assets** findest du die signierte Test-APK (`.apk`) und ihre SHA-256-Prüfsumme (`.sha256`).
+**[Veröffentlichte Versionen](https://github.com/g3orgs/CryptoCR/releases)** · Android benötigt mindestens Version 8.0. Ab CryptoQR 0.10.0 gehören die signierte Android-APK und das Linux-AppImage für x86_64 mit ihren SHA-256-Prüfsummen zum selben Release.
+
+CryptoQR lässt sich auch als farbige Linux-Terminalanwendung bauen. Die [Linux-Anleitung](linux/README.md) beschreibt Bedienung, AppImage-Bau und gemeinsame Releases.
 
 ## Demotext direkt vom Bildschirm scannen
 
