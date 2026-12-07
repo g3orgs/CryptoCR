@@ -114,7 +114,9 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Install Android SDK components
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Test Android and build unsigned release APK
         run: bash android/gradlew -p android --no-daemon :app:testDebugUnitTest :app:assembleRelease
       - uses: actions/upload-artifact@v4
@@ -188,7 +190,9 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Install Android SDK components
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - uses: actions/download-artifact@v4
         with:
           name: linux-pdf-fixture
